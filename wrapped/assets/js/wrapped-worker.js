@@ -582,6 +582,7 @@ function getYearBucket(state, year) {
             posts: 0,
             replies: 0,
             retweets: 0,
+            viralPosts: 0,
             months: new Array(12).fill(0),
             weekdays: new Array(7).fill(0),
             hours: new Array(24).fill(0),
@@ -776,6 +777,7 @@ function countTweet(object, state) {
     const text = cleanText(rawText);
     const likes = engagementCount(tweet.favorite_count);
     const retweets = engagementCount(tweet.retweet_count);
+    if (likes >= 1000) bucket.viralPosts++;
     if (likes || retweets) {
         const candidate = { text, likes, retweets, date: day, id: twitterId(id), timestamp: createdAt.getTime() };
         rankTweet(bucket.rankedTweets.likes, candidate, 'likes');
@@ -851,6 +853,7 @@ function finalizeYear(bucket) {
         posts: bucket.posts,
         replies: bucket.replies,
         retweets: bucket.retweets,
+        viralPosts: bucket.viralPosts,
         months: bucket.months,
         weekdays: bucket.weekdays,
         hours: bucket.hours,

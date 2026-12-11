@@ -62,6 +62,7 @@
     weekday: 'Günler ve saatler',
     calendar: 'Takvim',
     topLiked: 'Yılın Tweetleri',
+    viral: 'Beğeni eşiği',
     tags: 'Etiketler',
     words: 'Kelimeler',
     mutuals: 'Karşılıklı takip',
@@ -437,6 +438,7 @@
       add(buildWeekday(yearData));
       add(buildCalendar(yearData));
       add(buildTopTweets(yearData));
+      add(buildViral(yearData));
       add(buildTags(yearData));
       add(buildMutuals(yearData));
       add(buildWords(yearData));
@@ -782,6 +784,22 @@
     return section;
   }
 
+  function buildViral(yearData) {
+    const count = Number(yearData.viralPosts) || 0;
+    if (count <= 0) return null;
+
+    const { section, inner } = sceneShell('viral');
+    inner.append(el('p', 'eyebrow reveal', 'BEĞENİ EŞİĞİ'));
+
+    const number = el('div', 'stat-number reveal', NUMBER.format(count));
+    number.dataset.len = String(count).length;
+    inner.append(number);
+    inner.append(el('p', 'stat-line reveal', 'gönderin 1.000+ beğeni aldı'));
+    inner.append(el('p', 'footnote reveal', 'Yalnızca kendi gönderilerin; retweetler sayılmaz.'));
+
+    return section;
+  }
+
   function buildTags(yearData) {
     const hashtags = (Array.isArray(yearData.hashtags) ? yearData.hashtags : [])
       .filter((item) => item && Number(item.count) > 0)
@@ -937,6 +955,11 @@
     row('Beğeni (tüm zamanlar)', NUMBER.format(stats ? stats.likes.total : 0), 'stat');
 
     const insights = [];
+
+    const viral = Number(yearData ? yearData.viralPosts : 0) || 0;
+    if (viral > 0) {
+      insights.push(['1.000+ beğeni alan', `${NUMBER.format(viral)} gönderi`]);
+    }
 
     const months = numbers(yearData ? yearData.months : null, 12);
     const monthPeak = Math.max(...months);
@@ -1350,6 +1373,18 @@
     if (wide) {
       setFont(26, 500);
       ctx.fillText('wrapped.fezadan.org', margin, height - margin);
+    }
+
+    const viral = Number(yearData?.viralPosts) || 0;
+    if (viral > 0) {
+      setFont(wide ? 26 : 30, 700);
+      ctx.fillStyle = CARD.ink;
+      ctx.fillText(
+        `${NUMBER.format(viral)} gönderi · 1.000+ beğeni`,
+        margin,
+        wide ? height - margin - 54 : panelY - 56,
+        mastheadWidth
+      );
     }
 
     ctx.fillRect(panelX, panelY, width - panelX, height - panelY);
