@@ -2,12 +2,12 @@
 
 ## Genel Bakış
 
-Fezadan projesinde standart CAPTCHA servisleri (Google reCAPTCHA, hCaptcha vb.) yerine, **tamamen özel yazılmış davranışsal bir robot tespit sistemi** bulunur. Sistem, kullanıcının insan olduğunu kanıtlaması için bir **kaçış oyunu (escape game)** sunar. Bu sistem artık **bağımsız bir proje** olarak `D:\litecaptcha\` dizininde geliştirilmektedir.
+Fezadan projesinde standart CAPTCHA servisleri (Google reCAPTCHA, hCaptcha vb.) yerine, **tamamen özel yazılmış davranışsal bir robot tespit sistemi** bulunur. Sistem, kullanıcının insan olduğunu kanıtlaması için bir **kaçış oyunu (escape game)** sunar. Bu sistem artık **bağımsız bir proje** olarak ayrı bir LiteCaptcha deposunda geliştirilmektedir.
 
 | Özellik | Detay |
 |---------|-------|
 | Proje | [LiteCaptcha](https://litecaptcha.fezadan.org) (bağımsız repo) |
-| Konum | `D:\litecaptcha\public\index.php` (tek dosya) |
+| Konum | `litecaptcha deposu/public/index.php` (tek dosya) |
 | Tür | Davranışsal analiz + kaçış oyunu + tarayıcı parmak izi |
 | Bağımlılık | Yok (harici servis, veritabanı veya JavaScript kütüphanesi kullanmaz) |
 | Backend | Saf PHP, session tabanlı |

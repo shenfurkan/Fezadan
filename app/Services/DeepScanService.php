@@ -222,6 +222,7 @@ class DeepScanService
             }
         }
         $site = rtrim(SITE_URL, '/');
+        // The portfolio lives on its own canonical subdomain; the sitemap supplies it.
         foreach (['/robots.txt', '/sitemap.xml', '/tr/rss', '/en/rss'] as $path) {
             $urls[] = $site . $path;
         }

@@ -10,6 +10,18 @@ trait AdminPasskeys
         return $scheme . '://' . $host;
     }
 
+    private function webAuthnRpId(): string
+    {
+        $host = strtolower(explode(':', (string)($_SERVER['HTTP_HOST'] ?? 'fezadan.org'))[0]);
+        if ($host === 'fezadan.org' || str_ends_with($host, '.fezadan.org')) {
+            return 'fezadan.org';
+        }
+        if ($host === 'localhost' || str_ends_with($host, '.localhost')) {
+            return 'localhost';
+        }
+        return $host !== '' ? $host : 'fezadan.org';
+    }
+
     public function registerPasskeyChallenge()
     {
         header('Content-Type: application/json; charset=utf-8');
@@ -27,15 +39,12 @@ trait AdminPasskeys
             $challenge = \App\Core\WebAuthn::base64url_encode(random_bytes(32));
             $_SESSION['webauthn_challenge'] = $challenge;
 
-            $host = $_SERVER['HTTP_HOST'] ?? 'fezadan.org';
-            $host = explode(':', $host)[0];
-
             echo json_encode([
                 'success' => true,
                 'challenge' => $challenge,
                 'rp' => [
                     'name' => 'Fezadan',
-                    'id' => $host
+                    'id' => $this->webAuthnRpId()
                 ],
                 'user' => [
                     'id' => \App\Core\WebAuthn::base64url_encode((string)$userId),
@@ -63,7 +72,7 @@ trait AdminPasskeys
         $clientDataJSON = $_POST['clientDataJSON'] ?? '';
         $attestationObject = $_POST['attestationObject'] ?? '';
         $challenge = $_SESSION['webauthn_challenge'] ?? '';
-
+        
         if (!$clientDataJSON || !$attestationObject || !$challenge) {
             echo json_encode(['success' => false, 'error' => 'Geçersiz parametreler.']);
             exit;
@@ -109,13 +118,10 @@ trait AdminPasskeys
             $challenge = \App\Core\WebAuthn::base64url_encode(random_bytes(32));
             $_SESSION['webauthn_challenge'] = $challenge;
 
-            $host = $_SERVER['HTTP_HOST'] ?? 'fezadan.org';
-            $host = explode(':', $host)[0];
-
             echo json_encode([
                 'success' => true,
                 'challenge' => $challenge,
-                'rpId' => $host
+                'rpId' => $this->webAuthnRpId()
             ], JSON_UNESCAPED_UNICODE);
         } catch (\Throwable $e) {
             echo json_encode(['success' => false, 'error' => $e->getMessage()]);
@@ -186,36 +192,20 @@ trait AdminPasskeys
                 exit;
             }
 
-            // Successful login:
-            // Clear brute-force attempts for this IP
+            // Successful login (Passkey satisfies strong MFA; skip email 2FA and preserve SSO redirect):
             $this->clearLoginAttempts($pdo, $user['username']);
+            $redirect = $this->completeAdminLogin($pdo, $user, 'passkey', false);
 
-            // Session fixation protection: regenerate session id
-            session_regenerate_id(true);
-            $this->refreshSessionCookie();
-            $_SESSION = [];
-            Csrf::rotate();
-
-            $_SESSION['admin_logged_in'] = true;
-            $_SESSION['admin_id'] = (int)$user['id'];
-            $_SESSION['admin_user'] = $user['username'];
-            $_SESSION['admin_name'] = $user['name'];
-            $_SESSION['admin_role'] = $user['role'] ?? 'viewer';
-            $_SESSION['admin_credential'] = self::credentialFingerprint((string)$user['password']);
-            AdminLog::write('info', 'Giriş yapıldı.', ['endpoint' => 'loginPasskeyVerify', 'method' => 'passkey']);
-            $_SESSION['admin_login_at'] = time();
-            $_SESSION['admin_last_seen_at'] = time();
-
-            $pdo->prepare("UPDATE admins SET last_login = NOW() WHERE id = ?")->execute([$user['id']]);
             if ($signCount > $storedSignCount) {
                 $pdo->prepare("UPDATE admin_passkeys SET sign_count = ? WHERE id = ?")
                     ->execute([$signCount, (int)$passkey['id']]);
             }
 
-            // Clear challenge from session
-            unset($_SESSION['webauthn_challenge']);
-
-            echo json_encode(['success' => true, 'role' => $user['role'] ?? 'superadmin']);
+            echo json_encode([
+                'success' => true,
+                'role' => $user['role'] ?? 'superadmin',
+                'redirect' => $redirect,
+            ]);
         } catch (\Exception $e) {
             echo json_encode(['success' => false, 'error' => $e->getMessage()]);
         }

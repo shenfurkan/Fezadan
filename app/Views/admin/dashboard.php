@@ -4,24 +4,24 @@ function sortLink($col, $currentSort) {
     $params = $_GET;
     unset($params['page']);
     unset($params['url']);
-
+    
     // Sıralama yönü
     $newOrder = 'DESC';
     if ($currentSort['column'] == $col && $currentSort['order'] == 'DESC') {
         $newOrder = 'ASC';
     }
-
+    
     $params['sort'] = $col;
     $params['order'] = $newOrder;
-
+    
     return '?' . http_build_query($params);
 }
 
 function sortIndicator($col, $currentSort) {
     if ($currentSort['column'] != $col) return '<span class="opacity-50 ml-1 text-[10px]">↕</span>';
-
-    return $currentSort['order'] == 'ASC'
-        ? ' <span class="text-[#FEF9E1] font-bold text-lg">↑</span>'
+    
+    return $currentSort['order'] == 'ASC' 
+        ? ' <span class="text-[#FEF9E1] font-bold text-lg">↑</span>' 
         : ' <span class="text-[#FEF9E1] font-bold text-lg">↓</span>';
 }
 
@@ -30,6 +30,7 @@ function sortIndicator($col, $currentSort) {
  * @var array $pagination
  * @var array $sort
  * @var array{time: int, ok: bool, running: bool, tail: string}|null $lastDeploy
+ * @var list<array{id: string, label: string, description: string, url: string}> $ecosystemLinks
  */
 $showSystemScan = isset($_GET['scan']) && $_GET['scan'] == '1';
 ?>
@@ -114,7 +115,7 @@ $showSystemScan = isset($_GET['scan']) && $_GET['scan'] == '1';
         })();
     </script>
     <?php endif; ?>
-
+    
     <?php include __DIR__ . '/_side_panel.php'; ?>
 
     <div class="scroll-smooth h-full"> <?php if ($flashMessage = Flash::pull()): ?>
@@ -161,11 +162,30 @@ $showSystemScan = isset($_GET['scan']) && $_GET['scan'] == '1';
             <a href="/yonetim/dashboard" class="px-4 py-2 border border-[#FEF9E1] hover:bg-[var(--bg-paper)] hover:text-[var(--text-main)] font-mono text-xs uppercase transition-colors">OK</a>
         </div>
         <?php endif; ?>
-
+        
+        <?php if (!empty($ecosystemLinks)): ?>
+            <section class="mb-8 space-y-3 border border-[var(--line-color)] bg-[var(--bg-paper)] p-5" aria-labelledby="ecosystem-apps-title">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                        <h3 id="ecosystem-apps-title" class="font-syne text-lg font-bold uppercase">Fezadan Ekosistemi</h3>
+                        <p class="font-mono text-xs opacity-70">Tek oturum (SSO) ile şifresiz geçiş · Tek Master Password ile uçtan uca şifreli</p>
+                    </div>
+                </div>
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4 pt-1">
+                    <?php foreach ($ecosystemLinks as $ecoApp): ?>
+                        <a href="<?= htmlspecialchars($ecoApp['url'], ENT_QUOTES, 'UTF-8') ?>"
+                           class="block border border-[var(--line-color)] p-4 hover:bg-[var(--text-main)] hover:text-[var(--bg-paper)] transition-colors">
+                            <div class="font-syne font-bold text-sm uppercase"><?= htmlspecialchars($ecoApp['label'], ENT_QUOTES, 'UTF-8') ?></div>
+                            <div class="font-mono text-xs opacity-70 mt-1"><?= htmlspecialchars($ecoApp['description'], ENT_QUOTES, 'UTF-8') ?></div>
+                        </a>
+                    <?php endforeach; ?>
+                </div>
+            </section>
+        <?php endif; ?>
         <div class="grid grid-cols-1 md:grid-cols-3 gap-8 mb-12">
             <div class="brutalist-card bg-[var(--bg-paper)] p-6 relative group overflow-hidden flex flex-col justify-between">
                 <div class="absolute top-0 right-0 p-4 opacity-10 font-syne text-9xl leading-none -mt-4 -mr-4 pointer-events-none">01</div>
-
+                
                 <div class="relative z-10">
                     <h3 class="font-mono text-[10px] text-[var(--text-accent)] mb-1 uppercase tracking-widest">
                         Toplam Makale
@@ -206,10 +226,10 @@ $showSystemScan = isset($_GET['scan']) && $_GET['scan'] == '1';
                     <span class="w-4 h-4 bg-[#6D2323]"></span>
                     MAKALELER
                 </h3>
-
+                
                 <form action="/yonetim/dashboard" method="GET" class="flex w-full md:w-auto">
-                    <input type="text" name="search" value="<?php echo htmlspecialchars($pagination['search'] ?? ''); ?>"
-                           placeholder="Makale ara... veya id=5"
+                    <input type="text" name="search" value="<?php echo htmlspecialchars($pagination['search'] ?? ''); ?>" 
+                           placeholder="Makale ara... veya id=5" 
                            class="bg-transparent border-2 border-[var(--text-main)] px-4 py-2 font-mono text-xs outline-none placeholder-[#6D2323]/50 w-full md:w-64">
                     <button type="submit" class="bg-[#6D2323] text-[#FEF9E1] px-4 py-2 font-bold uppercase text-xs hover:bg-[var(--text-accent)]">ARA</button>
                     <?php if(!empty($pagination['search'])): ?>
@@ -227,9 +247,9 @@ $showSystemScan = isset($_GET['scan']) && $_GET['scan'] == '1';
                                     ID <?php echo sortIndicator('id', $sort); ?>
                                 </a>
                             </th>
-
+                            
                             <th class="bg-[#6D2323] w-32 p-4 border-r border-[#FEF9E1]/20 hidden md:table-cell">Kapak</th>
-
+                            
                             <th class="bg-[#6D2323] w-[35%] border-r border-[#FEF9E1]/20 cursor-pointer hover:bg-black transition-colors p-0">
                                 <a href="<?php echo sortLink('title', $sort); ?>" class="flex items-center justify-between w-full h-full p-4 text-[#FEF9E1] outline-none select-none [-webkit-tap-highlight-color:transparent]">
                                     Başlık <?php echo sortIndicator('title', $sort); ?>
@@ -255,22 +275,22 @@ $showSystemScan = isset($_GET['scan']) && $_GET['scan'] == '1';
                         <?php if(!empty($articles)): ?>
                             <?php foreach($articles as $article): ?>
                             <tr class="border-b border-[var(--text-main)]/10 hover:bg-[var(--bg-secondary)]/20 transition-colors h-20">
-
+                                
                                 <td class="p-4 border-r border-[var(--text-main)]/10 font-bold text-center truncate">
                                     #<?php echo $article['id']; ?>
                                 </td>
-
+                                
                                 <td class="p-2 border-r border-[var(--text-main)]/10 hidden md:table-cell">
                                     <?php if($article['image_url']): ?>
                                         <div class="w-28 h-16 overflow-hidden border border-[var(--text-main)]">
-                                            <img src="<?php echo htmlspecialchars(Upload::assetUrl($article['image_url']), ENT_QUOTES, 'UTF-8'); ?>"
+                                            <img src="<?php echo htmlspecialchars(Upload::assetUrl($article['image_url']), ENT_QUOTES, 'UTF-8'); ?>" 
                                                 class="w-full h-full object-cover grayscale hover:grayscale-0 transition-all duration-300">
                                         </div>
                                     <?php else: ?>
                                         <div class="w-28 h-16 bg-[#6D2323]/10 border border-[var(--text-main)]/20 flex items-center justify-center opacity-50">GÖRSEL YOK</div>
                                     <?php endif; ?>
                                 </td>
-
+                                
                                 <td class="p-4 border-r border-[var(--text-main)]/10 font-bold font-sans text-sm italic group relative">
                                     <div class="truncate w-full absolute inset-0 p-4 flex items-center">
                                         <?php if(($article['status'] ?? 'published') === 'draft'): ?>
@@ -283,11 +303,11 @@ $showSystemScan = isset($_GET['scan']) && $_GET['scan'] == '1';
                                         </a>
                                     </div>
                                 </td>
-
+                                
                                 <td class="p-4 border-r border-[var(--text-main)]/10 hidden md:table-cell truncate">
                                     <?php echo htmlspecialchars($article['author_name'] ?: 'yonetim'); ?>
                                 </td>
-
+                                
                                 <td class="p-4 border-r border-[var(--text-main)]/10 uppercase opacity-70 text-[var(--text-accent)] font-bold text-xs truncate">
                                     <?php echo !empty($article['category_names']) ? $article['category_names'] : '-'; ?>
                                 </td>
@@ -319,17 +339,17 @@ $showSystemScan = isset($_GET['scan']) && $_GET['scan'] == '1';
                         <?php endif; ?>
                     </tbody>
                 </table>
-
+                
                 <?php if($pagination['total'] > 1): ?>
                 <div class="bg-[var(--bg-paper)] p-4 border-t border-[var(--text-main)] flex justify-center gap-2">
-                    <?php
+                    <?php 
                         $qs = $_GET;
                         unset($qs['page']);
                         unset($qs['url']);
                         $baseQuery = http_build_query($qs);
                         $baseUrl = "/yonetim/dashboard?" . ($baseQuery ? $baseQuery . '&' : '');
                     ?>
-
+                    
                     <?php if($pagination['current'] > 1): ?>
                         <a href="<?php echo $baseUrl . 'page=' . ($pagination['current'] - 1); ?>" class="px-3 py-1 border border-[var(--text-main)] text-xs font-bold hover:bg-[#6D2323] hover:text-[#FEF9E1]">←</a>
                     <?php endif; ?>
@@ -351,7 +371,7 @@ $showSystemScan = isset($_GET['scan']) && $_GET['scan'] == '1';
                 ISLEMLER
             </h3>
             <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
-
+                
                 <a href="/yonetim/create" class="group border-2 border-[var(--text-main)] hover:bg-[#6D2323] hover:text-[#FEF9E1] transition-all p-6 flex flex-col justify-between cursor-pointer h-32 relative overflow-hidden">
                     <div class="absolute top-2 right-2 opacity-20 font-syne text-4xl group-hover:opacity-10 font-bold">01</div>
                     <h4 class="font-syne text-lg font-bold uppercase mb-1 leading-tight">YENİ MAKALE<br>OLUŞTUR</h4>
@@ -403,17 +423,17 @@ $showSystemScan = isset($_GET['scan']) && $_GET['scan'] == '1';
         <?php endif; ?>
 
         <footer class="mt-12 pt-6 border-t border-[var(--line-color)] pb-8"></footer>
-
+    
     </div> </div> </main> <?php if ($showSystemScan): ?><script nonce="<?= CSP_NONCE ?>">
     const healthChecks = <?= json_encode($healthChecks ?? [], JSON_UNESCAPED_UNICODE) ?>;
-
+    
     const logs = [
         "Oturum: <?php echo htmlspecialchars($_SERVER['REMOTE_ADDR'] ?? '', ENT_QUOTES, 'UTF-8'); ?>",
         "Kullanici: <?php echo htmlspecialchars($_SESSION['admin_user'] ?? 'yonetim', ENT_QUOTES, 'UTF-8'); ?> [<?php echo strtoupper($_SESSION['admin_role'] ?? 'admin'); ?>]",
         "=== Sistem Kontrolu Baslatiliyor ===",
         ""
     ];
-
+    
     healthChecks.forEach(function(check) {
         const icon = check.status === 'ok' ? '[✓]' : (check.status === 'warn' ? '[!]' : (check.status === 'fail' ? '[✗]' : '[i]'));
         logs.push(icon + ' ' + check.label + ': ' + check.message);
@@ -422,12 +442,12 @@ $showSystemScan = isset($_GET['scan']) && $_GET['scan'] == '1';
         }
         logs.push('');
     });
-
+    
     logs.push('=== Kontrol Tamamlandi ===');
     logs.push('_');
-
+    
     const terminal = document.getElementById('terminal-content');
-
+    
     function addLog(line) {
         const p = document.createElement('div');
 

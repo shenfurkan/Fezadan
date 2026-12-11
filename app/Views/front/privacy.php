@@ -6,8 +6,12 @@ $page_title       = $isEn ? 'Privacy Policy | Data Protection | FEZADAN' : 'Gizl
 $page_description = $isEn
     ? 'How FEZADAN uses cookieless Cloudflare Web Analytics, essential cookies and technical service providers.'
     : 'FEZADAN’da çerezsiz Cloudflare Web Analytics, gerekli çerezler ve teknik hizmet sağlayıcıları hakkında bilgi.';
-$page_canonical   = langUrl('/privacy');
+$page_canonical   = pageUrl('privacy');
 $og_url           = $page_canonical;
+$page_alternates  = [
+    'tr' => pageUrl('privacy', 'tr'),
+    'en' => pageUrl('privacy', 'en'),
+];
 require_once ROOT . '/app/Views/inc/header.php';
 ?>
 
@@ -22,7 +26,7 @@ require_once ROOT . '/app/Views/inc/header.php';
 <div class="texture-overlay"></div>
 
 <main id="main-content" class="relative z-10 w-full px-6 py-12 lg:p-16 2xl:p-20 max-w-4xl mx-auto flex-grow">
-
+    
     <header class="mb-12 border-b border-[var(--text-main)]/30 pb-8">
         <h1 class="font-syne text-5xl md:text-6xl xl:text-7xl font-bold leading-[0.9] tracking-tighter uppercase text-[var(--text-main)] break-words">
             <?php if ($isEn): ?>Privacy<br>Policy<?php else: ?>Gizlilik<br>Politikası<?php endif; ?>
@@ -33,7 +37,7 @@ require_once ROOT . '/app/Views/inc/header.php';
     </header>
 
     <div class="space-y-12 text-lg md:text-xl leading-relaxed opacity-90 text-[var(--text-main)]">
-
+        
         <section class="space-y-4">
             <h2 class="font-syne text-2xl font-bold uppercase tracking-tight opacity-100">
                 <?php if ($isEn): ?>Core Principles and Open Source Transparency<?php else: ?>Temel İlkeler ve Açık Kaynak Şeffaflığı<?php endif; ?>

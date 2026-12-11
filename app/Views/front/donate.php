@@ -4,7 +4,7 @@ $isEn = ($lang === 'EN');
 
 $siteBase = defined('SITE_URL') ? rtrim(SITE_URL, '/') : 'https://fezadan.org';
 $page_title       = $isEn ? 'Support FEZADAN | Donate Monero' : 'Destek Ol | Monero Bağışı | FEZADAN';
-$page_description = $isEn
+$page_description = $isEn 
     ? 'Support FEZADAN / Support independent science, aesthetics and critical thought by donating Monero (XMR).'
     : 'FEZADAN\'a destek olun / Monero (XMR) bağışı yaparak bağımsız bilim, estetik ve fikir yayımcılığını destekleyin.';
 $page_canonical   = langUrl($isEn ? '/donate' : '/bagis');
@@ -23,7 +23,7 @@ require_once ROOT . '/app/Views/inc/header.php';
     @media (min-width: 1024px) {
         .grid-layout { grid-template-columns: 40% 60%; }
     }
-
+    
     .sidebar {
         position: relative;
         overflow: hidden;
@@ -34,8 +34,8 @@ require_once ROOT . '/app/Views/inc/header.php';
         flex-direction: column;
         justify-content: space-between;
     }
-    @media (max-width: 1023px) {
-        .sidebar { border-right: none; border-bottom: 1px solid var(--text-main); }
+    @media (max-width: 1023px) { 
+        .sidebar { border-right: none; border-bottom: 1px solid var(--text-main); } 
     }
 
     .content-area {
@@ -109,7 +109,7 @@ require_once ROOT . '/app/Views/inc/header.php';
                     </h1>
                     <div class="w-16 h-1 bg-[var(--text-main)] opacity-50 mb-6"></div>
                 </div>
-
+                
                 <div class="mt-12 hidden lg:block">
                     <!-- Brutalist XMR Sign decoration -->
                     <div class="font-syne text-8xl font-black text-[var(--text-main)] opacity-10 leading-none">
@@ -149,7 +149,7 @@ require_once ROOT . '/app/Views/inc/header.php';
 
                 <div class="mt-8 border-t-2 border-[var(--line-color)] pt-8">
                     <h3 class="font-syne text-lg font-bold uppercase mb-4"><?= $isEn ? 'MONERO WALLET ADDRESS' : 'MONERO CÜZDAN ADRESİ' ?></h3>
-
+                    
                     <div id="xmr-address" class="address-box"><?= MONERO_ADDRESS ?></div>
 
                     <div class="flex flex-wrap gap-4 items-center mt-4">

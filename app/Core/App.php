@@ -22,6 +22,8 @@ class App {
             'generateOgImage',
             'authors', 'storeAuthor', 'authorStore', 'deleteAuthor', 'authorDelete',
             'mailInvitations', 'storeMailInvitation', 'revokeMailInvitation', 'reconcileMailInvitation', 'changeMailPassword',
+            'twoFactor', 'verifyTwoFactor', 'resendTwoFactor', 'revokeTrustedDevices',
+            'sso', 'ssoContinue', 'ssoLogout',
         ],
         'ArticleController' => ['index', 'qr'],
         'ArticlesController' => ['index'],
@@ -55,6 +57,14 @@ class App {
         $parts = explode('?', $requestUri, 2);
         $rawPath = $parts[0];
         $queryString = isset($parts[1]) ? '?' . $parts[1] : '';
+
+        // www is a duplicate origin of every page (same title, description and canonical target).
+        $bareHost = strtolower((string)preg_replace('/:\d+$/', '', $host));
+        if ($bareHost === 'www.fezadan.org') {
+            http_response_code(in_array($_SERVER['REQUEST_METHOD'] ?? 'GET', ['GET', 'HEAD'], true) ? 301 : 308);
+            header('Location: https://fezadan.org' . $requestUri);
+            exit;
+        }
 
         // Validate the path, not search terms or signed captcha URLs in the query string.
         if (stripos($rawPath, '%2f') !== false) {
@@ -133,6 +143,7 @@ class App {
         }
 
         $this->redirectAnonymityPath($url, $queryString);
+        $this->redirectStaticPageAlias($url, $canonicalPath, $queryString);
         $this->redirectMissingLanguagePrefix($hasLangPrefix, $canonicalPath, $queryString);
         $this->routeMainSite($url);
     }
@@ -247,6 +258,28 @@ class App {
         }
         http_response_code(in_array($_SERVER['REQUEST_METHOD'] ?? 'GET', ['GET', 'HEAD'], true) ? 301 : 308);
         header('Location: ' . $redirectPath);
+        exit;
+    }
+
+    /** Non-canonical static page slugs 301 to the pageUrl() slug so one URL is indexed per language. */
+    private function redirectStaticPageAlias(array $url, string $canonicalPath, string $queryString): void
+    {
+        if (count($url) !== 1) {
+            return;
+        }
+
+        $page = $this->resolveStaticPage($url[0]);
+        if ($page === null) {
+            return;
+        }
+
+        $pagePath = parse_url(pageUrl($page), PHP_URL_PATH);
+        if (!is_string($pagePath) || $pagePath === $canonicalPath) {
+            return;
+        }
+
+        http_response_code(in_array($_SERVER['REQUEST_METHOD'] ?? 'GET', ['GET', 'HEAD'], true) ? 301 : 308);
+        header('Location: ' . $pagePath . $queryString);
         exit;
     }
 

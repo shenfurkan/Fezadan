@@ -681,23 +681,9 @@ class SystemHealthService
         try {
             require_once ROOT . '/app/Core/R2Storage.php';
             $r2 = \App\Core\R2Storage::instance();
-            $ref = new \ReflectionClass($r2);
-            $clientProp = $ref->getProperty('client');
-            $clientProp->setAccessible(true);
-            $client = $clientProp->getValue($r2);
-
-            $bucketProp = $ref->getProperty('bucketName');
-            $bucketProp->setAccessible(true);
-            $bucket = $bucketProp->getValue($r2);
-
-            $result = $client->listObjectsV2([
-                'Bucket' => $bucket,
-                'Prefix' => 'backups/db-',
-            ]);
-
-            $backups = $result['Contents'] ?? [];
+            $backups = $r2->listBackupKeys('backups/db-');
             if (empty($backups)) {
-                return ['label' => 'BACKUP', 'status' => 'fail', 'message' => 'Hic yedek yok', 'detail' => 'R2 backups/ klasoru bos'];
+                return ['label' => 'BACKUP', 'status' => 'fail', 'message' => 'Hic yedek yok', 'detail' => 'R2 backup bucket backups/ klasoru bos'];
             }
 
             usort($backups, function($a, $b) {

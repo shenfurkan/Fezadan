@@ -3,12 +3,12 @@
 class SeoController extends Controller {
 
     /**
-     * Search engines and AI answer engines (ChatGPT search, Perplexity, Gemini, Claude) may read
-     * the site; answer engines link the pages they use. Training brings no readers back, so it is
-     * declined. Signals are defined at https://contentsignals.org.
+     * Search engines and AI answer engines may read the site; training crawlers are declined.
+     * Content-Signal is not part of the Robots Exclusion Protocol and Bing's parser reports it
+     * as an error, so the same preference is expressed with plain user-agent groups.
+     * Answer-engine user agents (ChatGPT-User, PerplexityBot) are intentionally not listed.
      */
-    private const CONTENT_SIGNAL = "Content-Signal: search=yes, ai-input=yes, ai-train=no\n";
-    private const CONTENT_SIGNAL_NOTE = "# Content-Signal: search = search index and results; ai-input = AI answers that use and cite pages; ai-train = model training.\n";
+    private const AI_TRAINING_BLOCK = "User-agent: GPTBot\nUser-agent: Google-Extended\nUser-agent: ClaudeBot\nUser-agent: CCBot\nUser-agent: Bytespider\nDisallow: /\n\n";
 
     private function getPDO() {
         return Db::pdo();
@@ -17,26 +17,24 @@ class SeoController extends Controller {
     public function robots() {
         $host = $_SERVER['HTTP_HOST'] ?? 'fezadan.org';
         $isNotes = (strpos($host, 'notlar.') === 0);
-
+        
         $base = defined('SITE_URL') ? rtrim(SITE_URL, '/') : 'https://fezadan.org';
         $notesBase = defined('NOTES_SITE_URL') ? rtrim(NOTES_SITE_URL, '/') : 'https://notlar.fezadan.org';
-
+        
         header('Content-Type: text/plain; charset=utf-8');
         header('Cache-Control: public, max-age=3600');
-
+        
         if ($isNotes) {
             echo "# notlar.fezadan.org - robots.txt\n\n";
-            echo self::CONTENT_SIGNAL_NOTE;
+            echo self::AI_TRAINING_BLOCK;
             echo "User-agent: *\n";
-            echo self::CONTENT_SIGNAL;
             echo "Allow: /\n";
             echo "Disallow: /admin/\n";
             echo "Disallow: /app/\n\n";
         } else {
             echo "# fezadan.org - robots.txt\n\n";
-            echo self::CONTENT_SIGNAL_NOTE;
+            echo self::AI_TRAINING_BLOCK;
             echo "User-agent: *\n";
-            echo self::CONTENT_SIGNAL;
             echo "Allow: /\n";
             echo "Disallow: /yonetim/\n";
             echo "Disallow: /yonetim\n";
@@ -80,16 +78,12 @@ class SeoController extends Controller {
     }
 
     private function generateSitemapIndexXml(): string {
-        $base      = defined('SITE_URL')       ? rtrim(SITE_URL, '/')       : 'https://fezadan.org';
-        $notesBase = defined('NOTES_SITE_URL') ? rtrim(NOTES_SITE_URL, '/') : 'https://notlar.fezadan.org';
-        $anonymityBase = ANONYMITY_SITE_URL;
-        $todayIso  = date('Y-m-d');
+        $base = defined('SITE_URL') ? rtrim(SITE_URL, '/') : 'https://fezadan.org';
 
+        // One host per sitemap: subdomains advertise their own sitemaps in their own robots.txt.
         $xmlIndex  = '<?xml version="1.0" encoding="UTF-8"?>' . PHP_EOL;
         $xmlIndex .= '<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' . PHP_EOL;
-        $xmlIndex .= "  <sitemap><loc>{$base}/sitemap_main.xml</loc><lastmod>{$todayIso}</lastmod></sitemap>" . PHP_EOL;
-        $xmlIndex .= "  <sitemap><loc>{$notesBase}/sitemap_notes.xml</loc><lastmod>{$todayIso}</lastmod></sitemap>" . PHP_EOL;
-        $xmlIndex .= "  <sitemap><loc>{$anonymityBase}/sitemap_anonymity.xml</loc><lastmod>{$todayIso}</lastmod></sitemap>" . PHP_EOL;
+        $xmlIndex .= "  <sitemap><loc>{$base}/sitemap_main.xml</loc></sitemap>" . PHP_EOL;
         $xmlIndex .= '</sitemapindex>';
 
         return $xmlIndex;
@@ -122,7 +116,7 @@ class SeoController extends Controller {
             JOIN articles a ON ac.article_id = a.id
             WHERE " . ArticleQueries::PUBLISHED . "
         ")->fetchAll(\PDO::FETCH_ASSOC);
-
+        
         $authors = $pdo->query("
             SELECT DISTINCT au.slug, a.lang
             FROM authors au
@@ -130,20 +124,31 @@ class SeoController extends Controller {
             WHERE " . ArticleQueries::PUBLISHED . "
         ")->fetchAll(\PDO::FETCH_ASSOC);
 
-        $todayIso  = date('Y-m-d');
+        // Real modification dates: never report a page as changed just because the sitemap was generated.
+        $articleTimes = array_map(
+            static fn(array $article): int => (int)strtotime($article['lastmod'] ?? $article['created_at']),
+            $articles
+        );
+        $latest = $articleTimes ? max($articleTimes) : 0;
+        $configMtime = (int)@filemtime(ROOT . '/app/Config/config.php');
+        $contentDate = date('Y-m-d', $latest ?: $configMtime);
+        $viewDate = static function (string $view) use ($configMtime): string {
+            $mtime = (int)@filemtime(ROOT . '/app/Views/front/' . $view . '.php');
+            return date('Y-m-d', $mtime ?: $configMtime);
+        };
 
         $xmlMain  = '<?xml version="1.0" encoding="UTF-8"?>' . PHP_EOL;
         $xmlMain .= '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">' . PHP_EOL;
 
         $langs = ['tr', 'en'];
         foreach ($langs as $lang) {
-            $xmlMain .= "  <url><loc>" . htmlspecialchars(langUrl('', $lang), ENT_XML1) . "</loc><lastmod>{$todayIso}</lastmod><changefreq>daily</changefreq><priority>1.0</priority></url>" . PHP_EOL;
-            $xmlMain .= "  <url><loc>" . htmlspecialchars(langUrl($lang === 'en' ? 'articles' : 'makaleler', $lang), ENT_XML1) . "</loc><lastmod>{$todayIso}</lastmod><changefreq>daily</changefreq><priority>0.9</priority></url>" . PHP_EOL;
-            $xmlMain .= "  <url><loc>" . htmlspecialchars(pageUrl('about', $lang), ENT_XML1) . "</loc><lastmod>{$todayIso}</lastmod><changefreq>monthly</changefreq><priority>0.5</priority></url>" . PHP_EOL;
-            $xmlMain .= "  <url><loc>" . htmlspecialchars(pageUrl('manifesto', $lang), ENT_XML1) . "</loc><lastmod>{$todayIso}</lastmod><changefreq>monthly</changefreq><priority>0.5</priority></url>" . PHP_EOL;
-            $xmlMain .= "  <url><loc>" . htmlspecialchars(pageUrl('donate', $lang), ENT_XML1) . "</loc><lastmod>{$todayIso}</lastmod><changefreq>monthly</changefreq><priority>0.5</priority></url>" . PHP_EOL;
-            $xmlMain .= "  <url><loc>" . htmlspecialchars(pageUrl('privacy', $lang), ENT_XML1) . "</loc><lastmod>{$todayIso}</lastmod><changefreq>monthly</changefreq><priority>0.5</priority></url>" . PHP_EOL;
-            $xmlMain .= "  <url><loc>" . htmlspecialchars(pageUrl('verification', $lang), ENT_XML1) . "</loc><lastmod>{$todayIso}</lastmod><changefreq>monthly</changefreq><priority>0.5</priority></url>" . PHP_EOL;
+            $xmlMain .= "  <url><loc>" . htmlspecialchars(langUrl('', $lang), ENT_XML1) . "</loc><lastmod>" . $viewDate('home') . "</lastmod><changefreq>daily</changefreq><priority>1.0</priority></url>" . PHP_EOL;
+            $xmlMain .= "  <url><loc>" . htmlspecialchars(langUrl($lang === 'en' ? 'articles' : 'makaleler', $lang), ENT_XML1) . "</loc><lastmod>" . $viewDate('articles') . "</lastmod><changefreq>daily</changefreq><priority>0.9</priority></url>" . PHP_EOL;
+            $xmlMain .= "  <url><loc>" . htmlspecialchars(pageUrl('about', $lang), ENT_XML1) . "</loc><lastmod>" . $viewDate('about') . "</lastmod><changefreq>monthly</changefreq><priority>0.5</priority></url>" . PHP_EOL;
+            $xmlMain .= "  <url><loc>" . htmlspecialchars(pageUrl('manifesto', $lang), ENT_XML1) . "</loc><lastmod>" . $viewDate('manifesto') . "</lastmod><changefreq>monthly</changefreq><priority>0.5</priority></url>" . PHP_EOL;
+            $xmlMain .= "  <url><loc>" . htmlspecialchars(pageUrl('donate', $lang), ENT_XML1) . "</loc><lastmod>" . $viewDate('donate') . "</lastmod><changefreq>monthly</changefreq><priority>0.5</priority></url>" . PHP_EOL;
+            $xmlMain .= "  <url><loc>" . htmlspecialchars(pageUrl('privacy', $lang), ENT_XML1) . "</loc><lastmod>" . $viewDate('privacy') . "</lastmod><changefreq>monthly</changefreq><priority>0.5</priority></url>" . PHP_EOL;
+            $xmlMain .= "  <url><loc>" . htmlspecialchars(pageUrl('verification', $lang), ENT_XML1) . "</loc><lastmod>" . $viewDate('verification') . "</lastmod><changefreq>monthly</changefreq><priority>0.5</priority></url>" . PHP_EOL;
         }
 
         foreach ($articles as $article) {
@@ -180,14 +185,14 @@ class SeoController extends Controller {
             $langCode = strtolower($cat['lang'] ?? 'tr');
             $path = ($langCode === 'en' ? 'articles' : 'makaleler') . '?cat=' . (int)$cat['category_id'];
             $loc = htmlspecialchars(langUrl($path, $langCode), ENT_XML1);
-            $xmlMain .= "  <url><loc>{$loc}</loc><lastmod>{$todayIso}</lastmod><changefreq>weekly</changefreq><priority>0.6</priority></url>" . PHP_EOL;
+            $xmlMain .= "  <url><loc>{$loc}</loc><lastmod>{$contentDate}</lastmod><changefreq>weekly</changefreq><priority>0.6</priority></url>" . PHP_EOL;
         }
 
         foreach ($authors as $au) {
             if (empty($au['slug'])) continue;
             $langCode = strtolower($au['lang'] ?? 'tr');
             $loc = htmlspecialchars(authorUrl($au['slug'], $langCode), ENT_XML1);
-            $xmlMain .= "  <url><loc>{$loc}</loc><lastmod>{$todayIso}</lastmod><changefreq>weekly</changefreq><priority>0.6</priority></url>" . PHP_EOL;
+            $xmlMain .= "  <url><loc>{$loc}</loc><lastmod>{$contentDate}</lastmod><changefreq>weekly</changefreq><priority>0.6</priority></url>" . PHP_EOL;
         }
 
         $xmlMain .= '</urlset>';
@@ -222,17 +227,17 @@ class SeoController extends Controller {
         clearstatcache(true, $cacheFile);
         clearstatcache(true, $dirtyFile);
         $dirtyTime = is_file($dirtyFile) ? (int)filemtime($dirtyFile) : 0;
-
+        
         if (file_exists($cacheFile)) {
             $cacheTime = filemtime($cacheFile);
             // Deletions and same-second writes need the dirty marker, not only MAX(updated_at).
             // A short lifetime also recovers from changes made outside the admin/cron flow.
-            if ($cacheTime >= $maxDbTime && $cacheTime >= filemtime(ROOT . '/app/Config/config.php') && $cacheTime > $dirtyTime && time() - $cacheTime < 600) {
+            if ($cacheTime >= $maxDbTime && $cacheTime >= filemtime(ROOT . '/app/Config/config.php') && $cacheTime >= filemtime(__FILE__) && $cacheTime > $dirtyTime && time() - $cacheTime < 600) {
                 $cached = file_get_contents($cacheFile);
                 if ($cached !== false) return $cached;
             }
         }
-
+        
         $xml = $generator();
         $this->writeAtomic($cacheFile, $xml);
         return $xml;

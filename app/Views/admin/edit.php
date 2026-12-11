@@ -239,7 +239,7 @@
                         <label class="font-mono text-xs uppercase font-bold mb-1 block">META ANAHTAR KELİMELER</label>
                         <textarea name="meta_keywords" id="metaKeywords" rows="3" placeholder="virgül, ile, ayırın..." class="text-sm p-3"><?php echo htmlspecialchars($article['meta_keywords'] ?? ''); ?></textarea>
                     </div>
-
+                    
                     <!-- OG Sosyal Medya Görseli ve Üretme Butonu -->
                     <div class="pt-2 border-t border-[var(--line-color)]/20">
                         <label class="font-mono text-[10px] uppercase font-bold mb-2 block">OG Sosyal Medya Görseli</label>

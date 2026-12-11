@@ -40,7 +40,7 @@ function ariaCurrent($uri, $target)
 }
 function getLanguageSwitchUrl($lang, array $alternates = []) {
     $targetLang = strtolower($lang);
-
+    
     if (isset($alternates[$targetLang])) {
         return $alternates[$targetLang];
     }
@@ -48,16 +48,16 @@ function getLanguageSwitchUrl($lang, array $alternates = []) {
         // An article without a translation must not link to a nonexistent translated slug.
         return langUrl($targetLang === 'en' ? 'articles' : 'makaleler', $targetLang);
     }
-
+    
     $currentUri = parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH);
-
+    
     // Parse query string and remove internal apache rewrite 'url' parameter
     $queryParams = [];
     parse_str($_SERVER['QUERY_STRING'] ?? '', $queryParams);
     unset($queryParams['url']);
-
+    
     $queryString = !empty($queryParams) ? '?' . http_build_query($queryParams) : '';
-
+    
     $segments = explode('/', ltrim($currentUri, '/'));
     $pathSegments = $segments;
     if (in_array(strtolower($segments[0]), ['tr', 'en'])) {
@@ -89,17 +89,17 @@ function getLanguageSwitchUrl($lang, array $alternates = []) {
             return '/' . $targetLang . ($localized !== '' ? '/' . $localized : '') . $queryString;
         }
     }
-
+    
     return '/' . implode('/', $segments) . $queryString;
 }
 
-//
+//  
 // META / SEO Defaults / view'lar override edebilir
-//
+//  
 $siteBase        = defined('SITE_URL') ? rtrim(SITE_URL, '/') : 'https://fezadan.org';
 $isEnHead        = (App::getLang() === 'EN');
 $page_title      = $page_title      ?? ($isEnHead ? 'FEZADAN | Science, Aesthetics, and Independent Thought' : 'FEZADAN | Bilim, Estetik ve Bağımsız Düşünce');
-$page_description = $page_description ?? ($isEnHead
+$page_description = $page_description ?? ($isEnHead 
     ? 'The silent conflict between data and aesthetics. FEZADAN / an independent publication on science, aesthetics, and thought.'
     : 'Veri ve estetik arasındaki sessiz çatışma. FEZADAN / bilim, estetik ve fikir üzerine bağımsız bir yayın.');
 $og_type         = $og_type         ?? 'website';
@@ -246,17 +246,17 @@ if (preg_match('/\.webp(?:[?#]|$)/i', $twitter_image)) {
             $seg1 = strtolower($segments[1]);
             if ($seg1 === 'makaleler' || $seg1 === 'articles') {
                 $defaultBreadcrumb[] = [
-                    '@type' => 'ListItem',
-                    'position' => 2,
-                    'name' => (App::getLang() === 'EN' ? 'Articles' : 'Makaleler'),
+                    '@type' => 'ListItem', 
+                    'position' => 2, 
+                    'name' => (App::getLang() === 'EN' ? 'Articles' : 'Makaleler'), 
                     'item' => langUrl(App::getLang() === 'EN' ? '/articles' : '/makaleler')
                 ];
             } elseif ($seg1 === 'yazar' || $seg1 === 'author') {
                 $authorNameVal = (App::getLang() === 'EN' ? 'Author' : 'Yazar');
                 $defaultBreadcrumb[] = [
-                    '@type' => 'ListItem',
-                    'position' => 2,
-                    'name' => $authorNameVal,
+                    '@type' => 'ListItem', 
+                    'position' => 2, 
+                    'name' => $authorNameVal, 
                     'item' => authorUrl($segments[2] ?? '')
                 ];
             } else {
@@ -442,7 +442,7 @@ if (preg_match('/\.webp(?:[?#]|$)/i', $twitter_image)) {
         }
 
         .nav-link:hover {
-            color: var(--text-accent);
+            color: var(--text-accent); 
         }
 
         #main-navbar {
@@ -542,11 +542,11 @@ if (preg_match('/\.webp(?:[?#]|$)/i', $twitter_image)) {
         <div class="relative z-50">
             <a href="<?= langUrl() ?>" class="flex items-center gap-2" aria-label="Anasayfa">
                 <img src="/cdn/logo-light-160.webp" srcset="/cdn/logo-light-160.webp 160w, /cdn/logo-light-320.webp 320w" sizes="75px"
-                    alt="Fezadan Logo"
+                    alt="Fezadan Logo" 
                     width="160" height="86"
-                    style="height: 40px; width: auto;"
+                    style="height: 40px; width: auto;" 
                     class="object-contain rounded-sm logo-light">
-
+                    
                 <img src="/cdn/logo-dark-160.webp" srcset="/cdn/logo-dark-160.webp 160w, /cdn/logo-dark-320.webp 320w" sizes="75px"
                     alt=""
                     aria-hidden="true"
@@ -560,16 +560,16 @@ if (preg_match('/\.webp(?:[?#]|$)/i', $twitter_image)) {
             <a href="<?= langUrl(App::getLang() === 'EN' ? '/articles' : '/makaleler') ?>"
                 class="nav-link <?php echo isActive($current_uri, '/makaleler'); ?>"
                 <?php echo ariaCurrent($current_uri, '/makaleler'); ?>><?= App::getLang() === 'EN' ? 'Articles' : 'Makaleler' ?></a>
-
-            <?php
+            
+            <?php 
                 $notlar_url = rtrim(NOTES_SITE_URL, '/');
             ?>
             <a href="<?= htmlspecialchars($notlar_url, ENT_QUOTES, 'UTF-8') ?>" class="nav-link"><?= App::getLang() === 'EN' ? 'Notes' : 'Notlar' ?></a>
-
+            
             <a href="<?= pageUrl('manifesto') ?>"
                 class="nav-link <?php echo isActive($current_uri, '/manifesto'); ?>"
                 <?php echo ariaCurrent($current_uri, '/manifesto'); ?>><?= App::getLang() === 'EN' ? 'Manifesto' : 'Manifesto' ?></a>
-
+                
             <a href="<?= pageUrl('about') ?>"
                 class="nav-link <?php echo isActive($current_uri, '/hakkinda'); ?>"
                 <?php echo ariaCurrent($current_uri, '/hakkinda'); ?>><?= App::getLang() === 'EN' ? 'About' : 'Hakkında' ?></a>
@@ -602,7 +602,7 @@ if (preg_match('/\.webp(?:[?#]|$)/i', $twitter_image)) {
     </nav>
 
     <div id="mobile-menu" inert aria-hidden="true">
-        <div class="flex flex-col gap-8 text-center items-center">
+        <div class="flex flex-col gap-8 text-center items-center"> 
             <a href="<?= langUrl() ?>"
                 class="text-2xl font-syne font-bold text-[var(--text-main)] hover:text-[var(--text-accent)]"><?= App::getLang() === 'EN' ? 'HOME' : 'ANASAYFA' ?></a>
             <a href="<?= langUrl(App::getLang() === 'EN' ? '/articles' : '/makaleler') ?>"

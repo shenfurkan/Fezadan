@@ -8,7 +8,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="referrer" content="no-referrer">
-    <title>FEZADAN — Şifrenizi yenileyin</title>
+    <title>FEZADAN şifre sıfırlama</title>
     <style>
         @media screen and (max-width: 480px) {
             .mail-outer { padding: 20px 12px !important; }
@@ -18,7 +18,7 @@
     </style>
 </head>
 <body style="margin:0;padding:0;background-color:#f5f5f5;color:#202020;font-family:Arial,Helvetica,sans-serif;">
-    <div style="display:none;font-size:1px;line-height:1px;color:#f5f5f5;max-height:0;max-width:0;overflow:hidden;mso-hide:all;">Şifrenizi yenilemek için bağlantıyı 15 dakika içinde kullanın.</div>
+    <div style="display:none;font-size:1px;line-height:1px;color:#f5f5f5;max-height:0;max-width:0;overflow:hidden;mso-hide:all;">Yönetim hesabınız için 15 dakika geçerli şifre sıfırlama bağlantısı.</div>
     <table role="presentation" width="100%" border="0" cellpadding="0" cellspacing="0" style="background-color:#f5f5f5;">
         <tr>
             <td class="mail-outer" align="center" style="padding:40px 16px;">

@@ -19,7 +19,7 @@ class AuthorController extends Controller {
                 $this->view('errors/404_author');
                 exit;
             }
-
+            
             $contentLang = App::getLang();
 
             $stmtAll = $pdo->prepare("SELECT a.* FROM articles a WHERE " . ArticleQueries::byAuthor('?') . " AND " . ArticleQueries::PUBLISHED . " AND a.lang = ? ORDER BY a.created_at DESC");

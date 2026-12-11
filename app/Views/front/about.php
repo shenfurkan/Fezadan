@@ -4,11 +4,15 @@ $isEn = ($lang === 'EN');
 
 $siteBase = defined('SITE_URL') ? rtrim(SITE_URL, '/') : 'https://fezadan.org';
 $page_title       = $isEn ? 'About FEZADAN | Independent Publication' : 'Hakkında | Bağımsız Yayın | FEZADAN';
-$page_description = $isEn
+$page_description = $isEn 
     ? 'About FEZADAN / an independent publication on science, aesthetics, and thought. Learn about our manifesto, team, and objectives.'
     : 'FEZADAN hakkında / bilim, estetik ve fikir üzerine bağımsız bir yayın. Manifestomuz, ekibimiz ve amaçlarımız hakkında bilgi edinin.';
-$page_canonical   = langUrl('/hakkinda');
+$page_canonical   = pageUrl('about');
 $og_url           = $page_canonical;
+$page_alternates  = [
+    'tr' => pageUrl('about', 'tr'),
+    'en' => pageUrl('about', 'en'),
+];
 require_once ROOT . '/app/Views/inc/header.php';
 ?>
 
@@ -22,7 +26,7 @@ require_once ROOT . '/app/Views/inc/header.php';
     @media (min-width: 1024px) {
         .grid-layout { grid-template-columns: 40% 60%; }
     }
-
+    
     .sidebar {
         position: relative;
         overflow: hidden;
@@ -33,8 +37,8 @@ require_once ROOT . '/app/Views/inc/header.php';
         flex-direction: column;
         justify-content: space-between;
     }
-    @media (max-width: 1023px) {
-        .sidebar { border-right: none; border-bottom: 1px solid var(--text-main); }
+    @media (max-width: 1023px) { 
+        .sidebar { border-right: none; border-bottom: 1px solid var(--text-main); } 
     }
 
     .content-area {
@@ -50,7 +54,7 @@ require_once ROOT . '/app/Views/inc/header.php';
 </style>
 
 <main id="main-content" class="flex-grow w-full max-w-[1920px] mx-auto">
-
+    
     <div class="grid-layout">
         <aside class="sidebar">
             <canvas id="hakkinda-canvas" class="absolute inset-0 w-full h-full pointer-events-none z-0 opacity-25"></canvas>
@@ -61,7 +65,7 @@ require_once ROOT . '/app/Views/inc/header.php';
                     </h1>
                     <div class="w-16 h-1 bg-[var(--text-main)] opacity-50 mb-6"></div>
                 </div>
-
+                
                 <div class="mt-12 hidden lg:block">
                     <svg width="100" height="100" viewBox="0 0 100 100" class="text-[var(--text-main)] opacity-70">
                         <path d="M0,50 a50,50 0 1,1 0,1 z" fill="none" stroke="currentColor" stroke-width="2" stroke-dasharray="10 5"/>
@@ -187,6 +191,6 @@ document.addEventListener("DOMContentLoaded", () => {
 });
 </script>
 
-<?php
-require_once ROOT . '/app/Views/inc/footer.php';
+<?php 
+require_once ROOT . '/app/Views/inc/footer.php'; 
 ?>

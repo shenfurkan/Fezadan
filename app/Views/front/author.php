@@ -99,10 +99,10 @@ require_once ROOT . '/app/Views/inc/header.php';
         box-shadow: 10px 10px 0px var(--text-accent);
         border-color: var(--text-accent);
     }
-
-    .author-sidebar-card,
-    .author-sidebar-card h1,
-    .author-sidebar-card a,
+    
+    .author-sidebar-card, 
+    .author-sidebar-card h1, 
+    .author-sidebar-card a, 
     .author-sidebar-card .author-bio-text {
         color: #1a1a1a !important;
     }
@@ -110,7 +110,7 @@ require_once ROOT . '/app/Views/inc/header.php';
     .author-sidebar-card a:hover {
         color: #A31D1D !important;
     }
-
+    
     .author-fixed-border {
         border-color: #6D2323 !important;
     }
@@ -119,17 +119,17 @@ require_once ROOT . '/app/Views/inc/header.php';
 <div class="texture-overlay"></div>
 
 <main id="main-content" class="relative z-10 w-full px-6 py-12 md:py-24 max-w-[1400px] mx-auto flex-grow">
-
+    
     <div class="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-20">
-
+        
         <aside class="lg:col-span-4 lg:sticky lg:top-32 h-fit">
-
+            
             <div class="bg-[#EAD3AD] border-2 border-[var(--line-color)] shadow-[8px_8px_0px_#6D2323] p-8 md:p-10 flex flex-col items-center text-center author-sidebar-card author-fixed-border">
-
+                
                 <div class="mb-6 mx-auto">
                     <div class="w-36 h-36 md:w-48 md:h-48 rounded-full border-2 border-[var(--line-color)] p-1 shadow-[4px_4px_0px_#6D2323] bg-[var(--bg-paper)] group author-fixed-border">
-                        <img src="<?php echo !empty($author['image_url']) ? htmlspecialchars(Upload::assetUrl($author['image_url']), ENT_QUOTES, 'UTF-8') : SITE_URL . '/assets/default-avatar.jpg'; ?>"
-                             class="w-full h-full object-cover rounded-full grayscale group-hover:grayscale-0 transition-all duration-500"
+                        <img src="<?php echo !empty($author['image_url']) ? htmlspecialchars(Upload::assetUrl($author['image_url']), ENT_QUOTES, 'UTF-8') : SITE_URL . '/assets/default-avatar.jpg'; ?>" 
+                             class="w-full h-full object-cover rounded-full grayscale group-hover:grayscale-0 transition-all duration-500" 
                              alt="<?php echo htmlspecialchars($author['name']); ?>">
                     </div>
                 </div>
@@ -144,24 +144,24 @@ require_once ROOT . '/app/Views/inc/header.php';
 
                 <?php if (!empty($author['twitter']) || !empty($author['instagram']) || !empty($author['website'])): ?>
                     <div class="flex flex-col gap-4 font-mono text-sm uppercase tracking-widest border-t border-[var(--line-color)] border-opacity-30 pt-6 w-full items-center">
-
+                        
                         <?php if (!empty($author['twitter'])): ?>
                             <a href="<?php echo htmlspecialchars($author['twitter']); ?>" target="_blank" class="flex items-center gap-3 text-[var(--text-main)] hover:text-[var(--text-accent)] transition-colors">
-                                <img src="<?php echo SITE_URL; ?>/assets/uploads/twitter.png" alt="Twitter" class="w-5 h-5 object-contain">
+                                <img src="<?php echo SITE_URL; ?>/assets/uploads/twitter.png" alt="Twitter" class="w-5 h-5 object-contain"> 
                                 Twitter (X)
                             </a>
                         <?php endif; ?>
 
                         <?php if (!empty($author['instagram'])): ?>
                             <a href="<?php echo htmlspecialchars($author['instagram']); ?>" target="_blank" class="flex items-center gap-3 text-[var(--text-main)] hover:text-[var(--text-accent)] transition-colors">
-                                <img src="<?php echo SITE_URL; ?>/assets/uploads/instagram.png" alt="Instagram" class="w-5 h-5 object-contain">
+                                <img src="<?php echo SITE_URL; ?>/assets/uploads/instagram.png" alt="Instagram" class="w-5 h-5 object-contain"> 
                                 Instagram
                             </a>
                         <?php endif; ?>
 
                         <?php if (!empty($author['website'])): ?>
                             <a href="<?php echo htmlspecialchars($author['website']); ?>" target="_blank" class="flex items-center gap-3 text-[var(--text-main)] hover:text-[var(--text-accent)] transition-colors">
-                                <span class="text-lg leading-none">🌐</span>
+                                <span class="text-lg leading-none">🌐</span> 
                                 Kişisel Websitesi
                             </a>
                         <?php endif; ?>
@@ -172,14 +172,14 @@ require_once ROOT . '/app/Views/inc/header.php';
                                 <?php echo htmlspecialchars($author['email']); ?>
                             </a>
                         <?php endif; ?>
-
+                        
                     </div>
                 <?php endif; ?>
             </div>
         </aside>
 
         <div class="lg:col-span-8 space-y-20">
-
+            
             <section>
                 <div class="flex items-baseline justify-between border-b-2 border-[var(--text-main)] pb-4 mb-8">
                     <h2 class="font-syne text-3xl font-bold uppercase tracking-wide text-[var(--text-main)]">

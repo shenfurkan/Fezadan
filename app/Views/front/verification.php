@@ -6,8 +6,12 @@ $page_title       = $isEn ? 'Verification & Fact-Checking | FEZADAN' : 'Teyit & 
 $page_description = $isEn
     ? 'FEZADAN verification and fact-checking principles / accuracy, transparency, and source citation in every published article.'
     : 'FEZADAN teyit ve doğruluk kontrolü ilkeleri / yayınlanan her makalede doğruluk, şeffaflık ve kaynak gösterme prensipleri.';
-$page_canonical   = langUrl('/teyit');
+$page_canonical   = pageUrl('verification');
 $og_url           = $page_canonical;
+$page_alternates  = [
+    'tr' => pageUrl('verification', 'tr'),
+    'en' => pageUrl('verification', 'en'),
+];
 require_once ROOT . '/app/Views/inc/header.php';
 ?>
 

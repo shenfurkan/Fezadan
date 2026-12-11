@@ -27,7 +27,7 @@
         }
         .font-syne { font-family: 'Syne', sans-serif; }
         .font-mono { font-family: 'JetBrains Mono', monospace; }
-
+        
         .grid-bg {
             background-image: linear-gradient(var(--line-color) 1px, transparent 1px), linear-gradient(90deg, var(--line-color) 1px, transparent 1px);
             background-size: 40px 40px;
@@ -73,31 +73,31 @@
 <body class="flex h-screen w-full overflow-hidden relative">
 
     <div class="grid-bg fixed inset-0 z-0"></div>
-
+    
     <?php include __DIR__ . '/_side_panel.php'; ?>
 
     <div class="flex flex-col xl:flex-row gap-8 xl:h-[calc(100vh-180px)] w-full">
-
+            
         <!-- Sol Kısım: Yeni Öge Ekleme -->
         <div class="w-full xl:w-5/12 flex flex-col xl:h-full flex-shrink-0 min-h-0">
             <h3 class="font-syne text-xl font-bold uppercase mb-4 flex items-center gap-2 text-[var(--text-main)] flex-shrink-0">
                 <span class="w-3 h-3 bg-[#6D2323]"></span> Yeni Albüm Görseli Yükle
             </h3>
-
+            
             <form id="portfolio-upload-form" action="/yonetim/store-portfolio" method="POST" enctype="multipart/form-data" class="border-2 border-[var(--text-main)] p-6 shadow-[8px_8px_0px_#A31D1D] bg-[var(--bg-paper)] space-y-4 max-h-[calc(100vh-250px)] xl:max-h-none xl:flex-1 overflow-y-auto custom-scrollbar">
                 <?= Csrf::field() ?>
-
+                
                 <!-- Form içi modern sürükle bırak alanı -->
                 <div class="space-y-2">
                     <label class="block font-mono text-[10px] uppercase opacity-60 mb-1">Görsel Yükle (En Yüksek Kalite Orijinal)*</label>
-
+                    
                     <div id="form-dropzone" class="border-2 border-dashed border-[var(--line-color)] p-8 text-center cursor-pointer rounded transition-all hover:bg-[var(--line-color)]/5 flex flex-col items-center justify-center gap-2">
                         <svg class="w-8 h-8 opacity-60" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"/></svg>
                         <span class="text-xs font-mono font-bold uppercase" id="dropzone-text">Görsel Seç veya Sürükle</span>
                         <span class="text-[10px] font-mono opacity-50">(Max 20MB)</span>
                         <input type="file" name="image" id="image-input" accept="image/jpeg,image/png,image/webp,image/gif,.jpg,.jpeg,.png,.webp,.gif" class="hidden" multiple>
                     </div>
-
+                    
                     <div id="image-preview-container" class="hidden border-2 border-[var(--line-color)] p-2 bg-[var(--bg-paper)] relative">
                         <img id="image-preview" src="#" alt="Preview" class="max-h-48 w-full object-cover">
                         <button type="button" id="remove-preview-btn" class="absolute top-2 right-2 bg-red-600 text-white font-mono font-bold text-[9px] p-1 px-2 hover:bg-black transition-all">SİL</button>
@@ -193,7 +193,7 @@
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-[var(--text-main)]/10">
-                        <?php if (!empty($items)): foreach ($items as $item):
+                        <?php if (!empty($items)): foreach ($items as $item): 
                             $thumbUrl = Upload::assetUrl($item['image_url']);
                         ?>
                         <tr class="hover:bg-[var(--bg-secondary)]/30 transition-colors draggable-row cursor-grab" draggable="true" data-id="<?= (int)$item['id'] ?>">
@@ -214,8 +214,8 @@
                                 <?php endif; ?>
                             </td>
                             <td class="p-3">
-                                <input type="number"
-                                       class="w-16 p-1 border border-[var(--line-color)] bg-transparent text-center order-input"
+                                <input type="number" 
+                                       class="w-16 p-1 border border-[var(--line-color)] bg-transparent text-center order-input" 
                                        data-id="<?= (int)$item['id'] ?>"
                                        value="<?= (int)$item['display_order'] ?>"
                                        min="0">
@@ -241,7 +241,7 @@
         </div>
 
     </div>
-
+    
     <!-- ═══════════════════════════════════════════════════════════
          GLOBAL PAGE-LEVEL DRAG OVERLAYS
          ═══════════════════════════════════════════════════════════ -->
@@ -253,7 +253,7 @@
             <p class="font-mono text-xs opacity-75 mt-1">Bırakılan görseller kuyruğa eklenir ve seçildiği sırayla yüklenir.</p>
         </div>
     </div>
-
+    
     <!-- Upload progress spinner overlay -->
     <div id="global-uploading-overlay" class="fixed inset-0 z-[99999] flex flex-col items-center justify-center hidden" style="background:rgba(10,5,5,0.93);backdrop-filter:blur(8px);">
         <div class="flex flex-col items-center justify-center gap-6 w-full max-w-sm px-8">
@@ -291,7 +291,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const orderInputs = document.querySelectorAll('.order-input');
     const tbody = document.querySelector('tbody');
     let draggedRow = null;
-
+    
     // Herhangi bir input elle değiştiğinde kaydet butonunu etkinleştir
     orderInputs.forEach(input => {
         input.addEventListener('change', () => {
@@ -329,7 +329,7 @@ document.addEventListener('DOMContentLoaded', () => {
             const rect = targetRow.getBoundingClientRect();
             const next = (e.clientY - rect.top) / (rect.bottom - rect.top) > 0.5;
             tbody.insertBefore(draggedRow, next ? targetRow.nextSibling : targetRow);
-
+            
             recalculateDisplayOrders();
         }
     });
@@ -427,7 +427,7 @@ document.addEventListener('DOMContentLoaded', () => {
         formDropzone.addEventListener('drop', (e) => {
             e.preventDefault();
             formDropzone.style.backgroundColor = '';
-
+            
             const files = e.dataTransfer.files;
             if (files.length > 0) {
                 imageInput.files = files;
@@ -447,7 +447,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 else alert('Lütfen geçerli bir görsel yükleyin.');
                 return;
             }
-
+            
             // Önizlemeyi oku ve göster
             const reader = new FileReader();
             reader.onload = (e) => {

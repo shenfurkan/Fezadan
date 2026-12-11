@@ -19,7 +19,7 @@ class SearchController extends Controller
 
         try {
             $pdo = Db::pdo();
-
+            
             // Search using LIKE on title and FULLTEXT as fallback
             $searchTerm = "%" . $query . "%";
             $lang = App::getLang();
@@ -31,7 +31,7 @@ class SearchController extends Controller
                       AND (a.title LIKE :term OR MATCH(a.title, a.content) AGAINST(:query IN NATURAL LANGUAGE MODE))
                     ORDER BY a.created_at DESC, a.id DESC
                     LIMIT 5";
-
+                    
             $stmt = $pdo->prepare($sql);
             $stmt->execute([
                 ':lang' => $lang,

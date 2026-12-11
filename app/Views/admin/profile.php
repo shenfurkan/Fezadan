@@ -1,6 +1,9 @@
 <?php
 /**
+ * @var array $admin
  * @var array $authors
+ * @var array|null $linkedAuthor
+ * @var list<array<string, mixed>> $trustedDevices
  */
 ?>
 <!DOCTYPE html>
@@ -38,12 +41,12 @@
 <body class="flex h-screen w-full overflow-hidden relative">
 
     <div class="grid-bg fixed inset-0 z-0"></div>
-
+    
     <?php include __DIR__ . '/_side_panel.php'; ?>
 
     <?php if(isset($_GET['status'])): ?>
             <div class="mb-8 p-4 bg-[#6D2323] text-[#FEF9E1] font-mono text-xs uppercase shadow-[4px_4px_0px_#A31D1D]">
-                <?php
+                <?php 
                     if($_GET['status'] == 'success') echo "PROFIL GUVENLIGI BASARIYLA GUNCELLENDI.";
                     elseif($_GET['status'] == 'profile_success') echo "PROFIL BILGILERI BASARIYLA GUNCELLENDI.";
                     elseif($_GET['status'] == 'wrong_pass') echo "MEVCUT SIFRE HATALI.";
@@ -57,6 +60,7 @@
                     elseif($_GET['status'] == 'invalid_name') echo "GORUNEN AD ZORUNLUDUR VE 150 KARAKTERI GECEMEZ.";
                     elseif($_GET['status'] == 'invalid_bio') echo "BIYOGRAFI 2000 KARAKTERI GECEMEZ.";
                     elseif($_GET['status'] == 'invalid_image') echo "GECERLI BIR PROFIL FOTOGRAFI URL'I GIRIN.";
+                    elseif($_GET['status'] == 'devices_revoked') echo "KAYITLI TUM GUVENILIR CIHAZLAR IPTAL EDILDI.";
                 ?>
             </div>
         <?php endif; ?>
@@ -148,7 +152,7 @@
         <!-- Sag Kolon: Giris Anahtarlari (Passkey) -->
         <div>
             <h3 class="font-syne font-bold uppercase text-lg mb-6 border-b border-[var(--text-main)] pb-2">GIRIS ANAHTARLARI (PASSKEY)</h3>
-
+            
             <div class="space-y-6 mb-8">
                 <?php
                 $pdo = Db::pdo();
@@ -181,6 +185,35 @@
             <button type="button" id="btn-register-passkey" class="w-full py-4 bg-transparent border-2 border-[var(--text-main)] text-[var(--text-main)] font-bold uppercase hover:bg-[var(--text-main)] hover:text-[var(--bg-paper)] transition-all shadow-[8px_8px_0px_#A31D1D] cursor-pointer">
                 YENI PASSKEY EKLE
             </button>
+
+            <div class="mt-12">
+                <h3 class="font-syne font-bold uppercase text-lg mb-4 border-b border-[var(--text-main)] pb-2">GUVENILIR CIHAZLAR (30 GUNLUK 2FA)</h3>
+                <p class="font-mono text-xs opacity-70 mb-4">
+                    Sifreli giriste &ldquo;30 gun hatirla&rdquo; secilen tarayicilar burada listelenir. Sifrenizi degistirdiginizde tum cihazlar otomatik iptal edilir.
+                </p>
+                <?php if (empty($trustedDevices)): ?>
+                    <p class="font-mono text-xs uppercase opacity-70">Kayitli guvenilir cihaz yok.</p>
+                <?php else: ?>
+                    <div class="border border-[var(--text-main)] divide-y divide-[var(--text-main)]/10 bg-[var(--bg-secondary)]/10 mb-4">
+                        <?php foreach ($trustedDevices as $dev): ?>
+                            <div class="p-4 font-mono text-xs space-y-1">
+                                <div class="font-bold truncate"><?= htmlspecialchars((string)($dev['user_agent'] ?: 'Tarayici'), ENT_QUOTES, 'UTF-8') ?></div>
+                                <div class="text-[10px] opacity-70">
+                                    <?= htmlspecialchars((string)($dev['ip_prefix'] ?: '-'), ENT_QUOTES, 'UTF-8') ?>
+                                    · Son kullanim: <?= htmlspecialchars((string)$dev['last_used_at'], ENT_QUOTES, 'UTF-8') ?>
+                                    · Bitis: <?= htmlspecialchars((string)$dev['expires_at'], ENT_QUOTES, 'UTF-8') ?>
+                                </div>
+                            </div>
+                        <?php endforeach; ?>
+                    </div>
+                    <form action="/yonetim/revoke-trusted-devices" method="POST" data-confirm="Kayitli tum guvenilir cihazlarin 30 gunluk 2FA onayi kaldirilsin mi?">
+                        <?= Csrf::field() ?>
+                        <button type="submit" class="w-full py-3 bg-red-900 text-red-100 border-2 border-red-700 font-mono text-xs uppercase hover:bg-red-600 hover:text-white transition-colors cursor-pointer">
+                            TUM GUVENILIR CIHAZLARI IPTAL ET
+                        </button>
+                    </form>
+                <?php endif; ?>
+            </div>
         </div>
     </div>
 

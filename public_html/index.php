@@ -18,6 +18,8 @@ define('WEB_ANALYTICS_ENABLED', WebAnalytics::isEnabled($_SERVER));
 ini_set('session.cookie_httponly', 1);
 ini_set('session.use_only_cookies', 1);
 ini_set('session.use_strict_mode', 1);
+ini_set('session.gc_maxlifetime', '2592000');
+ini_set('session.cookie_lifetime', '604800');
 
 // cookie_secure: always on for HTTPS, also force on for non-localhost environments
 $_isHttps = HttpRequest::isHttps();
@@ -29,6 +31,7 @@ ini_set('session.cookie_samesite', 'Lax');
 // Session kayıt dizini: SESSION_SAVE_PATH, .user.ini upload_tmp_dir veya sistem temp
 $customSessionPath = (string)(getenv('SESSION_SAVE_PATH') ?: '');
 if ($customSessionPath === '' || (!is_dir($customSessionPath) && !@mkdir($customSessionPath, 0755, true)) || !is_writable($customSessionPath)) {
+    // .user.ini upload_tmp_dir'ini dene (open_basedir uyumlu)
     $altBase = ini_get('upload_tmp_dir') ?: ini_get('sys_temp_dir') ?: sys_get_temp_dir();
     $customSessionPath = rtrim($altBase, DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR . 'fezadan_sessions';
     if (!is_dir($customSessionPath)) {
@@ -57,6 +60,8 @@ define('CSP_NONCE', $__csp_nonce);
 header('X-Frame-Options: SAMEORIGIN');
 header('X-Content-Type-Options: nosniff');
 header('Referrer-Policy: strict-origin-when-cross-origin');
+header('Cross-Origin-Opener-Policy: same-origin');
+header('Cross-Origin-Resource-Policy: same-origin');
 header('Permissions-Policy: camera=(), microphone=(), geolocation=(), interest-cohort=(), browsing-topics=()');
 if ($_isHttps) {
     header('Strict-Transport-Security: max-age=31536000; includeSubDomains; preload');
@@ -70,9 +75,12 @@ if (WEB_ANALYTICS_ENABLED) {
 $__csp_frame_ancestors = "'self'";
 $__csp_script = "'self' 'nonce-{$__csp_nonce}'";
 $__csp_style = "'self' 'unsafe-inline'";
-$__csp_img = "'self' data: https:";
+$__csp_img = "'self' data: https: blob:";
 $__csp_font = "'self'";
-$__csp_frame = "'self' http://localhost:8089 http://127.0.0.1:8089 https://litecaptcha.fezadan.org https://www.openstreetmap.org";
+// Loopback frames are for the local Docker CAPTCHA; production must not allow them.
+$__csp_frame = "'self'"
+    . ($_isLocal ? " http://localhost:8089 http://127.0.0.1:8089" : '')
+    . " https://litecaptcha.fezadan.org https://www.openstreetmap.org";
 header("Content-Security-Policy: default-src 'self'; script-src {$__csp_script}; style-src {$__csp_style}; img-src {$__csp_img}; font-src {$__csp_font}; connect-src {$__csp_connect}; media-src 'self'; frame-src {$__csp_frame}; object-src 'none'; frame-ancestors {$__csp_frame_ancestors}; base-uri 'self'; form-action 'self';{$__csp_upgrade}");
 header_remove('X-Powered-By');
 

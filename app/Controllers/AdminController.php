@@ -15,13 +15,15 @@ require_once dirname(__DIR__) . '/Services/MediaService.php';
 require_once dirname(__DIR__) . '/Services/AuthorService.php';
 require_once dirname(__DIR__) . '/Services/ScientificContent.php';
 require_once dirname(__DIR__) . '/Services/ArticleQueries.php';
+require_once dirname(__DIR__) . '/Services/AdminSsoService.php';
+require_once dirname(__DIR__) . '/Services/AdminEcosystemSync.php';
 
 class AdminController extends Controller
 {
     use AdminArticles, AdminNotes, AdminPasskeys, AdminPortfolio, AdminSystem, AdminAuthAndLogs, AdminMailInvitations;
 
-    private const ADMIN_IDLE_TIMEOUT_SECONDS = 2700;
-    private const ADMIN_ABSOLUTE_TIMEOUT_SECONDS = 43200;
+    private const ADMIN_IDLE_TIMEOUT_SECONDS = 604800; // 7 days (aligned with Auth/Pass/Drive)
+    private const ADMIN_ABSOLUTE_TIMEOUT_SECONDS = 2592000; // 30 days
 
     // Database bağlantı fonksiyonu
     /** @deprecated Yeni kodda doğrudan Db::pdo() kullanın. */
@@ -36,15 +38,16 @@ class AdminController extends Controller
             && strtolower((string)$_SERVER['HTTP_X_REQUESTED_WITH']) === 'xmlhttprequest';
     }
 
-    private function refreshSessionCookie(): void
+    private function refreshSessionCookie(?int $ttlSeconds = null): void
     {
         if (headers_sent() || !ini_get('session.use_cookies')) {
             return;
         }
 
+        $ttl = $ttlSeconds ?? self::ADMIN_IDLE_TIMEOUT_SECONDS;
         $params = session_get_cookie_params();
         $options = [
-            'expires' => 0,
+            'expires' => $ttl > 0 ? (time() + $ttl) : 0,
             'path' => $params['path'],
             'secure' => (bool)$params['secure'],
             'httponly' => (bool)$params['httponly'],
@@ -57,10 +60,45 @@ class AdminController extends Controller
         setcookie(session_name(), session_id(), $options);
     }
 
+    private function sanitizeAdminReturnPath(string $raw): ?string
+    {
+        $trimmed = trim($raw);
+        if (
+            $trimmed === ''
+            || strlen($trimmed) > 512
+            || !str_starts_with($trimmed, '/yonetim/')
+            || str_starts_with($trimmed, '//')
+            || str_contains($trimmed, '\\')
+            || preg_match('/[\x00-\x1f\x7f]/', $trimmed) === 1
+        ) {
+            return null;
+        }
+        $pathOnly = strtolower((string)(parse_url($trimmed, PHP_URL_PATH) ?? ''));
+        $disallowed = [
+            '/yonetim/login',
+            '/yonetim/logout',
+            '/yonetim/sso',
+            '/yonetim/sso-continue',
+            '/yonetim/sso-logout',
+            '/yonetim/two-factor',
+            '/yonetim/verify-two-factor',
+            '/yonetim/resend-two-factor',
+            '/yonetim/forgot-password',
+            '/yonetim/reset-password',
+        ];
+        if (in_array($pathOnly, $disallowed, true)) {
+            return null;
+        }
+        return $trimmed;
+    }
+
     /** CSRF verify gerektirmeyen istisnai metodlar (login: session henüz açılmamış olabilir) */
     private static $csrfExempt = ['login', 'loginPasskeyChallenge', 'loginPasskeyVerify'];
 
-    private static $publicMethods = ['forgotPassword', 'sendResetLink', 'resetPassword', 'updateResetPassword'];
+    private static $publicMethods = [
+        'forgotPassword', 'sendResetLink', 'resetPassword', 'updateResetPassword',
+        'twoFactor', 'verifyTwoFactor', 'resendTwoFactor', 'sso', 'ssoLogout',
+    ];
 
     private static $jsonMethods = ['prepareScientificImport', 'uploadContentImage', 'registerPasskeyChallenge', 'registerPasskeyVerify', 'loginPasskeyChallenge', 'loginPasskeyVerify', 'generateOgImage', 'portfolioReorder'];
 
@@ -85,7 +123,8 @@ class AdminController extends Controller
         'storeAdmin',
         'updateProfile',
         'unlockAdmin', 'adminResetLink', 'deleteAdmin', 'updateAdminRole',
-        'storeMailInvitation', 'revokeMailInvitation', 'reconcileMailInvitation', 'changeMailPassword'
+        'storeMailInvitation', 'revokeMailInvitation', 'reconcileMailInvitation', 'changeMailPassword',
+        'verifyTwoFactor', 'resendTwoFactor', 'revokeTrustedDevices'
     ];
 
     private static $viewerReadMethods = ['index', 'dashboard', 'profile', 'registerPasskeyChallenge'];
@@ -98,6 +137,7 @@ class AdminController extends Controller
         'registerPasskeyChallenge',
         'registerPasskeyVerify',
         'deletePasskey',
+        'revokeTrustedDevices',
     ];
 
     public function __construct()
@@ -129,6 +169,12 @@ class AdminController extends Controller
         }
 
         if (!isset($_SESSION['admin_logged_in']) && !in_array($currentMethod, ['yonetim', 'yonetim/login']) && !$isPublicMethod) {
+            if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'GET') {
+                $returnCandidate = $this->sanitizeAdminReturnPath((string)($_SERVER['REQUEST_URI'] ?? ''));
+                if ($returnCandidate !== null) {
+                    $_SESSION['admin_return_to'] = $returnCandidate;
+                }
+            }
             header('Location: /yonetim');
             exit;
         }
@@ -254,7 +300,7 @@ class AdminController extends Controller
         // Role check: superadmin-only methods
         $trace = debug_backtrace(DEBUG_BACKTRACE_IGNORE_ARGS, 2);
         $caller = $trace[1]['function'] ?? '';
-        if (in_array($caller, ['sendResetLink', 'updateResetPassword'], true)) {
+        if (in_array($caller, ['sendResetLink', 'updateResetPassword', 'verifyTwoFactor', 'resendTwoFactor'], true)) {
             return;
         }
         $role = $_SESSION['admin_role'] ?? 'viewer';
@@ -329,6 +375,9 @@ class AdminController extends Controller
             || ($now - $loginAt) > self::ADMIN_ABSOLUTE_TIMEOUT_SECONDS;
         if (!$expired) {
             $_SESSION['admin_last_seen_at'] = $now;
+            if (($now - $lastSeen) >= 300) {
+                $this->refreshSessionCookie();
+            }
             return;
         }
 
@@ -352,10 +401,11 @@ class AdminController extends Controller
      */
     private function revalidateAdminSession(bool $wantsJson, string $endpoint): void
     {
-        $stmt = Db::pdo()->prepare("SELECT role, password FROM admins WHERE id = ?");
+        $stmt = Db::pdo()->prepare("SELECT username, role, password FROM admins WHERE id = ?");
         $stmt->execute([(int)($_SESSION['admin_id'] ?? 0)]);
         $account = $stmt->fetch(\PDO::FETCH_ASSOC);
         if ($account && hash_equals(self::credentialFingerprint((string)$account['password']), (string)($_SESSION['admin_credential'] ?? ''))) {
+            $_SESSION['admin_user'] = $account['username'];
             $_SESSION['admin_role'] = $account['role'] ?: 'viewer';
             return;
         }
@@ -372,7 +422,7 @@ class AdminController extends Controller
         $_SESSION = [];
         if (session_status() === PHP_SESSION_ACTIVE) {
             session_regenerate_id(true);
-            $this->refreshSessionCookie();
+            $this->refreshSessionCookie(0);
         }
 
         if ($wantsJson) {
@@ -547,10 +597,79 @@ class AdminController extends Controller
         $this->view('admin/login');
     }
 
+    /**
+     * Completes an authenticated admin login, preserves any pending SSO flow across session
+     * regeneration, syncs credentials into auth.sqlite, and returns the post-login target path.
+     *
+     * @param array<string, mixed> $user
+     */
+    private function completeAdminLogin(\PDO $pdo, array $user, string $method, bool $trustDevice = false): string
+    {
+        $pendingSso = $_SESSION['sso_pending'] ?? null;
+        $pendingReturn = isset($_SESSION['admin_return_to']) && is_string($_SESSION['admin_return_to'])
+            ? $this->sanitizeAdminReturnPath($_SESSION['admin_return_to'])
+            : null;
+
+        session_regenerate_id(true);
+        $this->refreshSessionCookie();
+        $_SESSION = [];
+        Csrf::rotate();
+
+        $credFp = self::credentialFingerprint((string)$user['password']);
+        $_SESSION['admin_logged_in'] = true;
+        $_SESSION['admin_id'] = (int)$user['id'];
+        $_SESSION['admin_user'] = (string)$user['username'];
+        $_SESSION['admin_name'] = (string)$user['name'];
+        $_SESSION['admin_role'] = (string)($user['role'] ?? 'viewer');
+        $_SESSION['admin_credential'] = $credFp;
+        $_SESSION['admin_login_at'] = time();
+        $_SESSION['admin_last_seen_at'] = time();
+
+        if (is_array($pendingSso)) {
+            $_SESSION['sso_pending'] = $pendingSso;
+        }
+
+        $pdo->prepare("UPDATE admins SET last_login = NOW() WHERE id = ?")->execute([(int)$user['id']]);
+        if ($trustDevice) {
+            $this->issueTrustedDevice($pdo, (int)$user['id'], $credFp);
+        }
+        \App\Services\AdminEcosystemSync::syncAdmin(
+            (int)$user['id'],
+            (string)$user['username'],
+            isset($user['email']) ? (string)$user['email'] : null,
+            $credFp,
+            false
+        );
+        AdminLog::write('info', 'Giriş yapıldı.', ['endpoint' => 'login', 'method' => $method]);
+
+        return is_array($pendingSso) ? '/yonetim/sso-continue' : ($pendingReturn ?? '/yonetim/dashboard');
+    }
+
     // Giriş yapma
     public function login()
     {
         $this->requirePost();
+
+        // G10: Enforce LiteCaptcha server-side on production POST /yonetim/login (UI stays intact).
+        $captchaRequired = defined('LITECAPTCHA_ENABLED')
+            && LITECAPTCHA_ENABLED
+            && !HttpRequest::isVerifiedLocalRuntime();
+        if ($captchaRequired && (($_SESSION['captcha_verified'] ?? 0) <= (time() - 900))) {
+            foreach (['rt', 'sig', 'exp', 'lc_rt', 'lc_sig', 'lc_exp'] as $key) {
+                unset($_GET[$key]);
+            }
+            $captchaError = null;
+            if (!function_exists('litecaptcha_verify') || !litecaptcha_verify($captchaError, '/yonetim/login', false)) {
+                AdminLog::write('warning', 'Admin girişi LiteCaptcha doğrulamasından geçemedi.', [
+                    'reason' => $captchaError ?? 'verify_failed',
+                ]);
+                unset($_SESSION['captcha_verified']);
+                $reasonParam = $captchaError ? '&captcha_reason=' . rawurlencode((string)$captchaError) : '';
+                header('Location: /yonetim?error=captcha' . $reasonParam);
+                exit;
+            }
+            $_SESSION['captcha_verified'] = time();
+        }
 
         $username = trim($_POST['username'] ?? '');
         $password = $_POST['password'] ?? '';
@@ -588,27 +707,15 @@ class AdminController extends Controller
                 // Basarili giris: bu IP ve kullanici icin basarisiz denemeleri temizle
                 $this->clearLoginAttempts($pdo, $username);
 
-                // Session fixation protection: regenerate session id
-                session_regenerate_id(true);
-                $this->refreshSessionCookie();
-                $_SESSION = [];
-                Csrf::rotate();
+                $credFp = self::credentialFingerprint((string)$user['password']);
+                if (
+                    $this->emailTwoFactorRequiredForAdmin($user) &&
+                    !$this->hasValidTrustedDevice($pdo, (int)$user['id'], $credFp)
+                ) {
+                    $this->startEmailTwoFactor($pdo, $user);
+                }
 
-                $_SESSION['admin_logged_in'] = true;
-                $_SESSION['admin_id'] = (int)$user['id'];
-                $_SESSION['admin_user'] = $user['username'];
-                $_SESSION['admin_name'] = $user['name'];
-                $_SESSION['admin_role'] = $user['role'] ?? 'viewer';
-                $_SESSION['admin_credential'] = self::credentialFingerprint((string)$user['password']);
-                $_SESSION['admin_login_at'] = time();
-                $_SESSION['admin_last_seen_at'] = time();
-
-                $pdo->prepare("UPDATE admins SET last_login = NOW() WHERE id = ?")->execute([$user['id']]);
-                AdminLog::write('info', 'Giriş yapıldı.', ['endpoint' => 'login', 'method' => 'password']);
-
-
-
-                $loginTarget = '/yonetim/dashboard';
+                $loginTarget = $this->completeAdminLogin($pdo, $user, 'password', false);
                 header('Location: ' . $loginTarget);
                 exit;
             } else {
@@ -693,7 +800,7 @@ class AdminController extends Controller
 
             $orderBy = $allowedSorts[$sortCol] . " " . $sortOrder;
 
-            $sql = "SELECT a.*, au.name AS author_name, au.slug AS author_slug,
+            $sql = "SELECT a.*, au.name AS author_name, au.slug AS author_slug, 
                     (SELECT GROUP_CONCAT(c.name SEPARATOR ', ') FROM article_categories ac JOIN categories c ON ac.category_id = c.id WHERE ac.article_id = a.id) AS category_names
                     FROM articles a
                     LEFT JOIN authors au ON a.author_id = au.id
@@ -713,7 +820,13 @@ class AdminController extends Controller
                 'order' => $sortOrder
             ];
 
+            $ecosystemLinks = $this->ecosystemAppLinks();
+            if (!empty($ecosystemLinks)) {
+                header('Cache-Control: private, no-store');
+                header('Referrer-Policy: no-referrer');
+            }
             $this->view('admin/dashboard', [
+                'ecosystemLinks'   => $ecosystemLinks,
                 'stats'            => $stats,
                 'articles'         => $articles,
                 'pagination'       => $pagination,
@@ -733,6 +846,10 @@ class AdminController extends Controller
     public function logout()
     {
         $this->requirePost();
+        $adminId = (int)($_SESSION['admin_id'] ?? 0);
+        if ($adminId > 0) {
+            \App\Services\AdminEcosystemSync::revokeEcosystemSessions($adminId);
+        }
         session_regenerate_id(true);
         $_SESSION = [];
         if (ini_get("session.use_cookies")) {

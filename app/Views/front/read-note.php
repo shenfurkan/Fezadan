@@ -160,7 +160,7 @@
     </main>
 
     <?php if ($requireCaptcha): ?>
-    <dialog id="downloadModal" class="fezadan-modal p-6 text-[var(--text-main)] w-full max-w-sm border-2 border-[var(--text-main)] bg-[var(--bg-paper)] shadow-[8px_8px_0px_var(--text-main)] transition-all">
+    <dialog id="downloadModal" class="fezadan-modal p-6 text-[var(--text-main)] w-full max-w-sm max-h-[90dvh] overflow-y-auto border-2 border-[var(--text-main)] bg-[var(--bg-paper)] shadow-[8px_8px_0px_var(--text-main)] transition-all">
         <div class="flex justify-between items-start mb-4 border-b-2 border-dashed border-[var(--text-main)]/30 pb-4">
             <div>
                 <h3 class="font-syne font-bold uppercase text-lg">DOGRULAMA</h3>

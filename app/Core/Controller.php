@@ -8,7 +8,7 @@ class Controller {
             throw new \RuntimeException("View dosyası bulunamadı: " . $view);
         }
     }
-
+    
     // Slug fonksiyonu
     public function createSlug($str) {
         $find = array('Ç', 'Ş', 'Ğ', 'Ü', 'İ', 'Ö', 'ç', 'ş', 'ğ', 'ü', 'ö', 'ı');

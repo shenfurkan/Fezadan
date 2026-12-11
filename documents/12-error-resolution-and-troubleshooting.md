@@ -20,13 +20,13 @@ Kilit dosyasını el ile veya terminalden güvenli bir şekilde silmeniz gerekir
 
 *   **PowerShell (Windows - Önerilen):**
     ```powershell
-    Remove-Item -Path "D:\Fezadan\.git\index.lock" -Force -ErrorAction SilentlyContinue
+    Remove-Item -Path "$REPO\.git\index.lock" -Force -ErrorAction SilentlyContinue
     ```
 *   **Git Bash / Linux / macOS:**
     ```bash
     rm -f .git/index.lock
     ```
-*   **Manuel Yöntem:** `D:\Fezadan\.git\` gizli klasörüne girip `index.lock` dosyasını silin.
+*   **Manuel Yöntem:** Proje kökündeki `.git\` klasörüne girip `index.lock` dosyasını silin.
 
 ---
 

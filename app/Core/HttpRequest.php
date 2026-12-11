@@ -94,4 +94,38 @@ final class HttpRequest
             || preg_match('/^127\.0\.0\.1(?::\d+)?$/', $host) === 1
             || preg_match('/^\[::1\](?::\d+)?$/', $host) === 1;
     }
+
+    /**
+     * Stricter than isLocalHost(): cannot be bypassed in production by spoofing `Host: localhost`.
+     * Requires local host, non-production SITE_URL (when defined), and loopback or Docker-private peer IP.
+     */
+    public static function isVerifiedLocalRuntime(): bool
+    {
+        if (!self::isLocalHost()) {
+            return false;
+        }
+        if (defined('SITE_URL')) {
+            $siteHost = strtolower((string)(parse_url((string)SITE_URL, PHP_URL_HOST) ?? ''));
+            if (
+                $siteHost !== ''
+                && !in_array($siteHost, ['localhost', '127.0.0.1', '::1'], true)
+                && !str_ends_with($siteHost, '.localhost')
+            ) {
+                return false;
+            }
+        }
+        $remote = (string)($_SERVER['REMOTE_ADDR'] ?? '');
+        if (in_array($remote, ['127.0.0.1', '::1'], true)) {
+            return true;
+        }
+        // Docker host -> container bridge connects via private RFC1918 peer IP.
+        if (
+            is_file('/.dockerenv')
+            && filter_var($remote, FILTER_VALIDATE_IP) !== false
+            && filter_var($remote, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE) === false
+        ) {
+            return true;
+        }
+        return false;
+    }
 }

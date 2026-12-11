@@ -627,7 +627,7 @@ class Upload
         if (strpos($path, '//') === 0) return 'https:' . $path;
 
         $rel = '/' . ltrim($path, '/');
-
+        
         // Eğer relative path ve /uploads/ ise ve CDN varsa, CDN kullan
         if (strpos($rel, '/uploads/') === 0 && $cdnBase !== '') {
             return $cdnBase . $rel;
@@ -752,7 +752,7 @@ class Upload
         $seed = trim($slugBase) !== ''
             ? $slugBase
             : (string)pathinfo((string)($file['name'] ?? ''), PATHINFO_FILENAME);
-
+        
         $baseName = self::slugify($seed);
         if ($baseName === '') {
             $baseName = 'portfolio';

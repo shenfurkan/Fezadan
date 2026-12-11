@@ -1,5 +1,7 @@
 <?php 
-$page_title = "FEZADAN | Frekans bulunamadı";
+$page_title = "FEZADAN | Not bulunamadı";
+$notesHome = defined('NOTES_SITE_URL') ? rtrim(NOTES_SITE_URL, '/') : 'https://notlar.fezadan.org';
+$mainSite = defined('SITE_URL') ? rtrim(SITE_URL, '/') : 'https://fezadan.org';
 require_once ROOT . '/app/Views/inc/notes_header.php'; 
 ?>
 
@@ -10,6 +12,7 @@ require_once ROOT . '/app/Views/inc/notes_header.php';
         font-family: 'Syne', sans-serif; font-size: 20vw; font-weight: 800;
         color: var(--text-main); opacity: 0.05; pointer-events: none; z-index: 0; line-height: 1;
     }
+    .not-found-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 1rem; }
 </style>
 
 <main class="flex-grow relative flex flex-col justify-center items-center text-center px-4">
@@ -19,11 +22,16 @@ require_once ROOT . '/app/Views/inc/notes_header.php';
             Not Bulunamadı
         </h1>
         <p class="text-[var(--text-main)] opacity-80 text-lg md:text-xl font-light mb-10 tracking-wide">
-            Bu not muhtemelen silindi veya hiç var olmadı...
+            Bu not silinmiş veya hiç yayınlanmamış olabilir.
         </p>
-        <a href="/" class="inline-block border border-[var(--text-accent)] text-[var(--text-accent)] px-8 py-3 uppercase tracking-[0.2em] text-xs font-bold font-syne hover:bg-[var(--text-accent)] hover:text-[#FEF9E1] transition-all duration-300">
-            Arşive Dön
-        </a>
+        <div class="not-found-actions">
+            <a href="<?= htmlspecialchars($notesHome, ENT_QUOTES, 'UTF-8') ?>" class="inline-block border border-[var(--text-accent)] text-[var(--text-accent)] px-8 py-3 uppercase tracking-[0.2em] text-xs font-bold font-syne hover:bg-[var(--text-accent)] hover:text-[#FEF9E1] transition-all duration-300">
+                Notlara Dön
+            </a>
+            <a href="<?= htmlspecialchars($mainSite, ENT_QUOTES, 'UTF-8') ?>" class="inline-block border border-[var(--text-main)] text-[var(--text-main)] px-8 py-3 uppercase tracking-[0.2em] text-xs font-bold font-syne hover:bg-[var(--text-main)] hover:text-[var(--bg-paper)] transition-all duration-300">
+                Ana Site
+            </a>
+        </div>
     </div>
 </main>
 

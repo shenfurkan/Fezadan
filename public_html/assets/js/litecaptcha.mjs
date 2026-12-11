@@ -156,14 +156,32 @@ export class LiteCaptchaWidget {
         }
     }
 
+    getCatchBtnHost() {
+        const openDialog = (this.container && typeof this.container.closest === 'function'
+            ? this.container.closest('dialog[open]')
+            : null) || document.querySelector('dialog[open]');
+        return openDialog || document.body;
+    }
+
+    ensureCatchBtnHost() {
+        if (!this.catchBtn) return;
+        const host = this.getCatchBtnHost();
+        if (this.catchBtn.parentNode !== host) {
+            host.appendChild(this.catchBtn);
+        }
+    }
+
     createCatchBtn() {
-        if (this.catchBtn) return this.catchBtn;
+        if (this.catchBtn) {
+            this.ensureCatchBtnHost();
+            return this.catchBtn;
+        }
         this.catchBtn = document.createElement('button');
         this.catchBtn.type = 'button';
         this.catchBtn.className = 'litecaptcha-page-btn';
         this.catchBtn.textContent = 'Catch';
         this.catchBtn.style.display = 'none';
-        document.body.appendChild(this.catchBtn);
+        this.getCatchBtnHost().appendChild(this.catchBtn);
 
         const fireClick = (clientX, clientY) => {
             const rect = this.catchBtn.getBoundingClientRect();
@@ -226,6 +244,7 @@ export class LiteCaptchaWidget {
 
     placeBtn(leftPct, topPct) {
         const btn = this.createCatchBtn();
+        this.ensureCatchBtnHost();
         btn.style.display = 'block';
         if (typeof leftPct !== 'number' || typeof topPct !== 'number') {
             const bounds = this.getBtnBounds(btn);

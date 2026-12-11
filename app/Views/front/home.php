@@ -54,8 +54,8 @@ require_once ROOT . '/app/Views/inc/header.php';
 ?>
 <style>
     .hero-title {
-        font-size: 8vw;
-        line-height: 0.9;
+        font-size: clamp(3.5rem, 12vw, 9.5rem);
+        line-height: 0.92;
         font-weight: 800;
         text-align: center;
         letter-spacing: -0.02em;
@@ -63,29 +63,29 @@ require_once ROOT . '/app/Views/inc/header.php';
         margin-top: 1rem;
         margin-bottom: 2rem;
         text-transform: uppercase;
-        text-shadow: 0px 0px 15px rgba(255, 255, 255, 0.9), 0px 0px 5px rgba(255, 255, 255, 0.7);
+        text-wrap: balance;
     }
 
-    .grid-container {
-        display: grid;
-        grid-template-columns: 1fr;
-        gap: 2rem;
+    .grid-container { 
+        display: grid; 
+        grid-template-columns: 1fr; 
+        gap: 2rem; 
         padding: 2.5rem 1rem;
-        border-top: 1px solid var(--line-color);
+        border-top: 1px solid var(--line-color); 
     }
-    @media (min-width: 768px) {
-        .grid-container {
-            grid-template-columns: repeat(2, 1fr);
-            gap: 2.5rem;
+    @media (min-width: 768px) { 
+        .grid-container { 
+            grid-template-columns: repeat(2, 1fr); 
+            gap: 2.5rem; 
             padding: 4rem 2rem;
-        }
+        } 
     }
-    @media (min-width: 1024px) {
-        .grid-container {
-            grid-template-columns: repeat(4, 1fr);
-            gap: 2.5rem;
+    @media (min-width: 1024px) { 
+        .grid-container { 
+            grid-template-columns: repeat(4, 1fr); 
+            gap: 2.5rem; 
             padding: 4rem 2rem;
-        }
+        } 
     }
 
     .grid-item {
@@ -102,8 +102,13 @@ require_once ROOT . '/app/Views/inc/header.php';
         overflow: hidden;
     }
 
-    .grid-item:hover {
+    .grid-item:hover { 
         background-color: var(--bg-paper);
+    }
+
+    .grid-item:focus-within {
+        outline: 3px solid var(--text-accent);
+        outline-offset: 4px;
     }
 
     .card-image-wrapper {
@@ -158,32 +163,30 @@ require_once ROOT . '/app/Views/inc/header.php';
     .marquee { overflow: hidden; white-space: nowrap; background: var(--text-main); color: var(--bg-paper); padding: 0.8rem 0; font-family: 'Space Grotesk', monospace; text-transform: uppercase; font-size: 0.9rem; letter-spacing: 0.1em; }
     .marquee-content { display: inline-block; animation: scroll 30s linear infinite; }
     @keyframes scroll { 0% { transform: translateX(0); } 100% { transform: translateX(-50%); } }
+    @media (prefers-reduced-motion: reduce) {
+        .marquee-content { animation: none; }
+    }
 
     .manifesto-section { background-color: var(--bg-secondary); color: var(--text-main); padding: 6rem 2rem; text-align: center; border-bottom: 1px solid var(--line-color); }
-
+    
     .content-layer { position: relative; z-index: 10; padding: 1.5rem; }
 
-    [data-theme="dark"] .grid-container {
-        border-top-color: var(--text-main) !important;
+    [data-theme="dark"] .grid-container { 
+        border-top-color: var(--text-main) !important; 
     }
-    [data-theme="dark"] .grid-item {
+    [data-theme="dark"] .grid-item { 
         box-shadow: 6px 6px 0px var(--text-main);
         border-color: var(--text-main);
-    }
-    [data-theme="dark"] .grid-item:hover {
     }
 
     [data-theme="dark"] .archive-section-border {
         border-bottom-color: var(--text-main) !important;
     }
 
-    [data-theme="dark"] .hero-title {
-        text-shadow: none;
-    }
 </style>
 
 <main id="main-content" class="flex-grow w-full max-w-[1920px] mx-auto">
-
+    
     <header class="px-4 pt-12 md:pt-20 pb-8 flex flex-col items-center">
         <div class="text-xs md:text-sm uppercase tracking-[0.3em] text-[var(--text-main)] mb-2 font-bold opacity-80"> <?= $isEn ? 'COLLECTIVE' : 'KOLEKTİF' ?>
         </div>
@@ -195,12 +198,12 @@ require_once ROOT . '/app/Views/inc/header.php';
 
     <div class="marquee" aria-hidden="true">
         <div class="marquee-content">
-            <?php
+            <?php 
             if(isset($articles) && is_array($articles)) {
                 $titles = array_column($articles, 'title');
                 $titles = array_slice($titles, 0, 8);
-                $marqueeText = implode(" • ", $titles) . " • ";
-                echo str_repeat($marqueeText, 4);
+                $marqueeText = implode(" • ", $titles) . " • "; 
+                echo str_repeat($marqueeText, 4); 
             }
             ?>
         </div>
@@ -222,15 +225,15 @@ require_once ROOT . '/app/Views/inc/header.php';
                 <?php endif; ?>
             </div>
         <?php endif; ?>
-        <?php
+        <?php 
         $article_counter = 0;
         if(isset($articles) && is_array($articles)):
-            $batch = array_slice($articles, 0, 8);
-
-            foreach($batch as $article):
+            $batch = array_slice($articles, 0, 8); 
+            
+            foreach($batch as $article): 
                 $preview_img = !empty($article['image_url']) ? $article['image_url'] : '';
                 $article_counter++;
-
+                
                 if ($article_counter === 1) {
                     $loading_attr = 'fetchpriority="high" decoding="async"';
                 } elseif ($article_counter <= 2) {
@@ -240,12 +243,12 @@ require_once ROOT . '/app/Views/inc/header.php';
                 }
         ?>
         <div class="grid-item group relative">
-
+            
             <!-- Link to the article (occupies the entire card) -->
-            <a href="<?php echo articleUrl($article['slug']); ?>" class="absolute inset-0 z-10" aria-label="<?php echo htmlspecialchars($article['title']); ?> makalesini oku"></a>
+            <a href="<?php echo articleUrl($article['slug']); ?>" class="absolute inset-0 z-10" aria-label="<?php echo htmlspecialchars($article['title']); ?>, <?= $isEn ? 'read article' : 'makalesini oku' ?>"></a>
 
             <!-- Card Image Header -->
-            <?php if($preview_img):
+            <?php if($preview_img): 
                 $preview_webp = Upload::webpUrl($preview_img);
                 $preview_url = Upload::assetUrl($preview_img);
                 $preview_fallback = Upload::assetUrl((string)(parse_url($preview_img, PHP_URL_PATH) ?: $preview_img));
@@ -257,12 +260,12 @@ require_once ROOT . '/app/Views/inc/header.php';
                         <?php if ($preview_webp && $preview_srcset === ''): ?>
                             <source type="image/webp" srcset="<?php echo htmlspecialchars($preview_webp, ENT_QUOTES, 'UTF-8'); ?>">
                         <?php endif; ?>
-                        <img src="<?php echo htmlspecialchars($preview_url, ENT_QUOTES, 'UTF-8'); ?>"
+                        <img src="<?php echo htmlspecialchars($preview_url, ENT_QUOTES, 'UTF-8'); ?>" 
                               width="768" height="432"
                               <?php if ($preview_srcset !== ''): ?>srcset="<?= htmlspecialchars($preview_srcset, ENT_QUOTES, 'UTF-8') ?>" sizes="<?= CoverImage::SIZES ?>"<?php endif; ?>
                              <?php echo $loading_attr; ?>
                              data-fallback="<?php echo htmlspecialchars($preview_fallback, ENT_QUOTES, 'UTF-8'); ?>"
-                             class="reveal-img pointer-events-none"
+                             class="reveal-img pointer-events-none" 
                              alt="<?php echo htmlspecialchars($article['title']); ?>">
                     </picture>
                 </div>
@@ -271,7 +274,7 @@ require_once ROOT . '/app/Views/inc/header.php';
                     <span class="text-xl font-syne font-bold opacity-30 select-none tracking-widest text-[var(--text-main)]">FEZADAN</span>
                 </div>
             <?php endif; ?>
-
+            
             <!-- Card Body -->
             <div class="flex-grow p-6 flex flex-col justify-between">
                 <div>
@@ -279,7 +282,7 @@ require_once ROOT . '/app/Views/inc/header.php';
                     <div class="flex flex-wrap gap-1.5 mb-4 relative z-20 pointer-events-auto">
                         <?php if (!empty($article['categories'])): ?>
                             <?php foreach($article['categories'] as $cat): ?>
-                                <a href="<?php echo langUrl((App::getLang() === 'EN' ? 'articles' : 'makaleler') . '?cat=' . (int)$cat['id']); ?>" aria-label="<?php echo htmlspecialchars($cat['name']); ?> kategorisindeki makalelere git"
+                                <a href="<?php echo langUrl((App::getLang() === 'EN' ? 'articles' : 'makaleler') . '?cat=' . (int)$cat['id']); ?>" aria-label="<?php echo htmlspecialchars($cat['name']); ?><?= $isEn ? ' category, browse articles' : ' kategorisindeki makalelere git' ?>"
                                  class="flex items-center justify-center leading-none min-h-10 uppercase text-[var(--text-main)] font-bold border border-[var(--text-main)] px-3 bg-[var(--bg-paper)] hover:bg-[var(--text-main)] hover:text-[var(--bg-paper)] transition-colors text-[10px] shadow-sm rounded-sm">
                                     <span class="mt-[2px]"><?php echo htmlspecialchars($cat['name']); ?></span>
                                 </a>
@@ -330,6 +333,6 @@ require_once ROOT . '/app/Views/inc/header.php';
     </div>
 </main>
 
-<?php
-require_once ROOT . '/app/Views/inc/footer.php';
+<?php 
+require_once ROOT . '/app/Views/inc/footer.php'; 
 ?>

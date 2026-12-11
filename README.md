@@ -3,53 +3,46 @@
 </p>
 
 <p align="center">
-  <b>PHP MVC tabanlı yayın ve arşiv platformu</b>
-</p>
-
-<p align="center">
-  <img src="https://img.shields.io/badge/version-3.0.0-6D2323" alt="v3.0.0"/>
-  <img src="https://img.shields.io/badge/PHP-8.2-777BB4?logo=php&logoColor=white" alt="PHP 8.2"/>
-  <img src="https://img.shields.io/badge/MariaDB-10.3%2B-003545?logo=mariadb&logoColor=white" alt="MariaDB"/>
-  <img src="https://img.shields.io/badge/Tailwind%20CSS-v4-06B6D4?logo=tailwindcss&logoColor=white" alt="Tailwind"/>
-  <img src="https://img.shields.io/badge/Cloudflare%20R2-F38020?logo=cloudflare&logoColor=white" alt="Cloudflare R2"/>
-  <img src="https://img.shields.io/badge/License-GPL--3.0-A42E2B?logo=gnu&logoColor=white" alt="GPL-3.0"/>
+  <b>Kendi sunucusunda yaşayan, gizliliği önceleyen bir yayın ve arşiv platformu</b>
 </p>
 
 ---
 
-## Bu Proje Nedir?
+## Fezadan Nedir?
 
-Fezadan; makale yayınlama, PDF arşivleme, medya yönetimi ve yönetim paneli işlevlerini tek bir özel MVC çekirdeğinde toplayan bir PHP uygulamasıdır. Laravel veya Symfony gibi genel amaçlı bir framework kullanmaz; yalnızca ihtiyaç duyduğu katmanları içerir.
+Fezadan; makaleleri, PDF notlarını ve fotoğrafları tek bir yerde tutan, bunları kendi altyapısında yayınlayan bir PHP uygulaması. Laravel ya da Symfony gibi genel amaçlı bir çerçeve kullanmıyor. Yönlendirme, veritabanı, oturum, şablon ve güvenlik katmanlarını ihtiyacı kadar içeriyor.
 
-Bu depo, projenin **herkese açık kod aynasıdır**. Kişisel portfolyo, webmail kurulumu, yayın sunucusu yapılandırması, otomatik test paketi ve veritabanı dökümleri burada yer almaz.
+Sitenin iki ana yüzü var. Ana site makaleleri, yazarları, kategorileri ve portfolyoyu sunuyor. Notlar tarafı ise PDF arşivini okunabilir sayfalara dönüştürüyor; her notun kendi bağlantısı, RSS akışı ve indirme akışı var.
 
-### v3.0.0 ile gelenler
+Bunlara ek olarak `wrapped/` altında küçük bir yıl sonu uygulaması bulunuyor. X arşivini tarayıcıda açıp en çok beğenilen gönderiler, en çok paylaşılanlar, karşılıklı takipleşmeler ve benzeri özetleri çıkarıyor. Arşiv hiçbir sunucuya yüklenmiyor; işlem tamamen ziyaretçinin cihazında kalıyor ve paylaşım kartları da aynı cihazda üretiliyor.
 
-- Trait tabanlı yönetim paneli (`/yonetim`) ve rol ayrımı: `viewer`, `editor`, `superadmin`.
-- Makale, not/PDF arşivi, kategori, yazar ve portfolyo yönetimi.
-- Cloudflare R2 medya depolama; yüklemede görsel doğrulama, yeniden kodlama ve WebP dönüşümü.
+## Neler Var?
+
+- Makale, kategori, yazar ve portfolyo yönetimi.
+- PDF not arşivi; okuma sayfası, kapak görseli ve sınırlı indirme.
+- Trait'lere ayrılmış yönetim paneli (`/yonetim`) ve `viewer`, `editor`, `superadmin` rolleri.
+- Sunucu tarafında görsel doğrulama, yeniden kodlama ve WebP dönüşümü.
+- Türkçe/İngilizce adresler, canonical/hreflang etiketleri ve sitemap üretimi.
 - Nonce tabanlı CSP, CSRF koruması, oturum sıkılaştırması ve giriş hız sınırı.
-- Türkçe/İngilizce URL yönlendirme, canonical/hreflang ve otomatik sitemap üretimi.
-- IndexNow ile arama motorlarına anında bildirim.
-- Davetiyeli e-posta hesabı akışı ve LiteCaptcha doğrulaması.
-- Cloudflare Web Analytics için gizlilik dostu, çerezsiz ölçümleme.
+- LiteCaptcha ile not indirme doğrulaması.
+- Çerezsiz, gizlilik dostu trafik ölçümü.
 
-## Ayrı Depolar
+## Bu Depo Ne İçeriyor?
 
-| Proje | Depo | Lisans |
-|---|---|---|
-| AnonymityCheck (tarayıcı gizlilik testi) | [shenfurkan/FezadanAnonymityCheck](https://github.com/shenfurkan/FezadanAnonymityCheck) | GPL-3.0 |
-| Fezadan Roundcube skin | [shenfurkan/fezadan-roundcube-skin](https://github.com/shenfurkan/fezadan-roundcube-skin) | GPL-3.0 (tooling) / CC BY-SA 3.0 (runtime) |
+Bu depo, Fezadan'ın herkese açık kod aynası. Uygulamanın kendisi, ön yüzü, yönetim paneli, cron görevleri ve Wrapped uygulaması burada.
 
-AnonymityCheck bu depoda modül olarak tutulmaz; kendi deposundan kurulur ve `https://anonymitycheck.fezadan.org` adresinde çalışır. Roundcube skin'i de bağımsız bir Elastic alt temasıdır ve webmail kurulumuna ayrıca kopyalanır.
+Kişisel portfolyo dosyaları, üretim sunucusunun yapılandırması, yayın anahtarları, veritabanı dökümleri, otomatik test paketi ve modül kurulumları bu depoda yer almıyor. Ekosistemdeki diğer uygulamalar da ayrı depolarda tutuluyor; bu depo onlar olmadan da ana siteyi çalıştırabilecek şekilde düzenlendi.
+
+AnonymityCheck (tarayıcı gizlilik testi) ayrı bir proje: [shenfurkan/FezadanAnonymityCheck](https://github.com/shenfurkan/FezadanAnonymityCheck). Bu depoda modül olarak tutulmuyor.
 
 ## Gereksinimler
 
 - PHP 8.2 (PDO/MySQL, mbstring, fileinfo, curl, gd, openssl, dom)
-- MariaDB 10.3+ / MySQL 5.7+
+- MariaDB 10.3+ veya MySQL 5.7+
 - Composer
-- Node.js ve npm (yalnızca Tailwind derlemesi için)
+- Node.js 20 ve npm (yalnızca Tailwind derlemesi için)
 - Apache veya Nginx; document root `public_html/` olmalı
+- Medya dosyaları için S3 uyumlu nesne depolama
 
 ## Kurulum
 
@@ -68,7 +61,7 @@ AnonymityCheck bu depoda modül olarak tutulmaz; kendi deposundan kurulur ve `ht
    cp .env.example .env
    ```
 
-   `.env` içinde veritabanı, `APP_SECURITY_SALT`, R2 ve isteğe bağlı servis anahtarlarını doldurun. `APP_SECURITY_SALT` boş bırakılırsa uygulama `app/Config/.security_salt` dosyasını üretir; bu dosyayı commit etmeyin.
+   `.env` içinde veritabanı bilgilerini, `APP_SECURITY_SALT` değerini ve nesne depolama ayarlarını doldurun. `APP_SECURITY_SALT` boş bırakılırsa uygulama `app/Config/.security_salt` dosyasını üretir; bu dosyayı commit etmeyin.
 
 3. Şemayı oluşturun:
 
@@ -97,17 +90,20 @@ AnonymityCheck bu depoda modül olarak tutulmaz; kendi deposundan kurulur ve `ht
 | `php scripts/migrate-db.php` | Eksik tablo ve kolonları ekler. |
 | `php cron/generate-sitemap.php --force` | Sitemap dosyalarını yeniden üretir. |
 | `php cron/publish-scheduled.php` | Zamanlanmış içerikleri yayınlar. |
+| `php cron/backup-db.php` | Veritabanı yedeğini nesne depolamaya yükler. |
 
 ## Dizin Yapısı
 
 - `app/Config/` — yapılandırma ve `.env` okuyucu.
 - `app/Controllers/` — HTTP denetleyicileri; yönetim paneli `Admin/` trait'lerine ayrılmıştır.
 - `app/Core/` — router, PDO, oturum, CSRF, yükleme ve hata yönetimi.
-- `app/Services/` — R2, IndexNow, e-posta daveti ve içerik sorguları.
+- `app/Services/` — medya depolama, IndexNow, e-posta daveti ve içerik sorguları.
 - `app/Views/` — ön yüz ve yönetim şablonları.
 - `public_html/` — Apache document root; giriş noktası `index.php`.
 - `cron/` — CLI görevleri.
-- [`documents/`](documents/README.md) — mimari, güvenlik ve bakım kılavuzları.
+- `wrapped/` — tarayıcıda çalışan X arşivi özeti ve paylaşım kartları.
+- `documents/` — mimari, güvenlik ve bakım kılavuzları.
+- `scripts/migrate-db.php` — şema güncelleme betiği.
 
 ## Güvenlik Notları
 
@@ -121,4 +117,4 @@ AnonymityCheck bu depoda modül olarak tutulmaz; kendi deposundan kurulur ve `ht
 
 ## Lisans
 
-Bu proje **GNU General Public License v3.0 (GPL-3.0)** altında yayınlanmıştır. AnonymityCheck modülü de GPL-3.0'dır. Roundcube skin deposunda orijinal build/tooling kodu GPL-3.0, Roundcube Elastic türevi `skin/` runtime'ı ise upstream lisansı gereği CC BY-SA 3.0'dır; ayrıntılar skin deposundaki `LICENSE` ve `NOTICE` dosyalarındadır.
+Bu proje **GNU General Public License v3.0 (GPL-3.0)** altında yayınlanmıştır. Ayrı depolarda tutulan AnonymityCheck de GPL-3.0 lisansına sahiptir.

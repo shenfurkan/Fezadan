@@ -17,6 +17,7 @@ class UploadsController extends Controller
 
         try {
             require_once ROOT . '/app/Core/R2Storage.php';
+            header('Cross-Origin-Resource-Policy: cross-origin');
             $r2 = \App\Core\R2Storage::instance();
             $r2->streamPublicFile($objectKey);
         } catch (\Throwable $e) {

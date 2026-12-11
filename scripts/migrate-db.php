@@ -41,6 +41,40 @@ try {
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
     }
 
+    // Admin Email 2FA OTPs and 30-day trusted devices (self-healing, MariaDB 10.3 safe).
+    $tableCheck = $pdo->query("SHOW TABLES LIKE 'admin_login_otps'");
+    if ($tableCheck->rowCount() === 0) {
+        $pdo->exec("CREATE TABLE `admin_login_otps` (
+            `id` bigint unsigned NOT NULL AUTO_INCREMENT,
+            `admin_id` int(11) NOT NULL,
+            `code_hash` char(64) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+            `attempts` tinyint unsigned NOT NULL DEFAULT 0,
+            `expires_at` datetime NOT NULL,
+            `consumed_at` datetime DEFAULT NULL,
+            `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            PRIMARY KEY (`id`),
+            KEY `idx_admin_login_otps_admin_created` (`admin_id`, `created_at`),
+            KEY `idx_admin_login_otps_expires` (`expires_at`)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+    }
+    $tableCheck = $pdo->query("SHOW TABLES LIKE 'admin_trusted_devices'");
+    if ($tableCheck->rowCount() === 0) {
+        $pdo->exec("CREATE TABLE `admin_trusted_devices` (
+            `id` bigint unsigned NOT NULL AUTO_INCREMENT,
+            `admin_id` int(11) NOT NULL,
+            `token_hash` char(64) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+            `credential_fp` char(64) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+            `user_agent` varchar(255) NOT NULL DEFAULT '',
+            `ip_prefix` varchar(64) NOT NULL DEFAULT '',
+            `expires_at` datetime NOT NULL,
+            `last_used_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            PRIMARY KEY (`id`),
+            UNIQUE KEY `uniq_admin_trusted_device_token` (`token_hash`),
+            KEY `idx_admin_trusted_device_admin_exp` (`admin_id`, `expires_at`)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+    }
+
             // Self-healing: convert MyISAM tables to InnoDB first for transaction & FK support
             try {
                 $dbName = DB_NAME;
@@ -340,6 +374,7 @@ try {
 
                 // Self-healing: purge legacy placeholder images (zoomin.jpg, hkmodular.png)
                 $pdo->exec("DELETE FROM `portfolio_images` WHERE image_url LIKE '%zoomin.jpg%' OR image_url LIKE '%hkmodular.png%'");
+
             } catch (\Exception $e) {
                 error_log("Database self-healing migration failed: " . $e->getMessage());
             }

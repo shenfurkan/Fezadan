@@ -44,10 +44,10 @@ try {
 
     // Get all articles with legacy cover images (.jpg, .jpeg, .png)
     $stmt = $pdo->query("
-        SELECT id, title, slug, image_url
-        FROM articles
-        WHERE image_url IS NOT NULL
-          AND image_url <> ''
+        SELECT id, title, slug, image_url 
+        FROM articles 
+        WHERE image_url IS NOT NULL 
+          AND image_url <> '' 
           AND (image_url LIKE '%.jpg' OR image_url LIKE '%.jpeg' OR image_url LIKE '%.png')
     ");
     $articles = $stmt->fetchAll(PDO::FETCH_ASSOC);
@@ -133,7 +133,7 @@ try {
             imagepalettetotruecolor($im);
             imagealphablending($im, true);
             imagesavealpha($im, true);
-
+            
             $converted = imagewebp($im, $localWebp, 82);
             imagedestroy($im);
 

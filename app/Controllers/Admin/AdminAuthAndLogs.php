@@ -202,12 +202,22 @@ trait AdminAuthAndLogs
             $pdo->prepare("UPDATE admins SET password = ? WHERE id = ?")
                 ->execute([$hashedPass, $adminId]);
             // Otherwise a lockout from the forgotten password rejects the new one for 3 hours.
-            $userStmt = $pdo->prepare("SELECT username FROM admins WHERE id = ?");
+            $userStmt = $pdo->prepare("SELECT username, email FROM admins WHERE id = ?");
             $userStmt->execute([$adminId]);
-            $this->clearLoginAttempts($pdo, (string)$userStmt->fetchColumn());
+            $resetUser = $userStmt->fetch(\PDO::FETCH_ASSOC);
+            $this->clearLoginAttempts($pdo, (string)($resetUser['username'] ?? ''));
             $pdo->prepare("DELETE FROM admin_password_resets WHERE admin_id = ?")
                 ->execute([$adminId]);
+            $this->revokeAllTrustedDevicesForAdmin($pdo, $adminId);
             $pdo->commit();
+
+            \App\Services\AdminEcosystemSync::syncAdmin(
+                $adminId,
+                (string)($resetUser['username'] ?? ''),
+                isset($resetUser['email']) ? (string)$resetUser['email'] : null,
+                self::credentialFingerprint($hashedPass),
+                true
+            );
 
             header('Location: /yonetim?reset=success');
             exit;
@@ -419,6 +429,7 @@ trait AdminAuthAndLogs
             exit;
         }
         $this->getPDO()->prepare("UPDATE admins SET role = ? WHERE id = ?")->execute([$role, (int)$admin['id']]);
+        \App\Services\AdminEcosystemSync::disableAdmin((int)$admin['id']);
         AdminLog::write('warning', 'Kullanıcı rolü değiştirildi.', ['endpoint' => 'updateAdminRole', 'target' => $admin['username'], 'from' => $admin['role'], 'to' => $role]);
         Flash::set($admin['username'] . ' artık ' . $role . '.');
         header('Location: /yonetim/admins?status=role_updated');
@@ -437,6 +448,8 @@ trait AdminAuthAndLogs
             exit;
         }
         $this->getPDO()->prepare("DELETE FROM admins WHERE id = ?")->execute([(int)$admin['id']]);
+        $this->revokeAllTrustedDevicesForAdmin($this->getPDO(), (int)$admin['id']);
+        \App\Services\AdminEcosystemSync::disableAdmin((int)$admin['id']);
         AdminLog::write('warning', 'Kullanıcı silindi.', ['endpoint' => 'deleteAdmin', 'target' => $admin['username'], 'role' => $admin['role']]);
         Flash::set($admin['username'] . ' silindi; açık oturumu bir sonraki isteğinde kapanır.');
         header('Location: /yonetim/admins?status=deleted');
@@ -474,6 +487,7 @@ trait AdminAuthAndLogs
                 'admin' => $admin,
                 'authors' => $authors,
                 'linkedAuthor' => $linkedAuthor,
+                'trustedDevices' => $this->listTrustedDevices($pdo, (int)$admin['id']),
             ]);
         } catch (\PDOException $e) {
             throw new \Exception("Profil Hatası: " . $e->getMessage(), 0, $e);
@@ -504,7 +518,7 @@ trait AdminAuthAndLogs
             }
 
             // Username validation
-            if (!preg_match('/\A[a-zA-Z0-9._-]{3,64}\z/', $username)) {
+            if (!preg_match('/\A[a-zA-Z0-9._-]{3,64}\z/', $username) || str_contains($username, '..')) {
                 header('Location: /yonetim/profile?status=invalid_username');
                 exit;
             }
@@ -592,6 +606,14 @@ trait AdminAuthAndLogs
                 $pdo->prepare("DELETE FROM admin_password_resets WHERE admin_id = ?")
                     ->execute([$user['id']]);
             }
+
+            \App\Services\AdminEcosystemSync::syncAdmin(
+                (int)$user['id'],
+                $username,
+                $email,
+                self::credentialFingerprint((string)$user['password']),
+                false
+            );
 
             AdminLog::write('info', 'Profil güncellendi.', ['endpoint' => 'updateProfile', 'email_changed' => $email !== ($user['email'] ?? '')]);
             header('Location: /yonetim/profile?status=profile_success');
@@ -697,9 +719,27 @@ trait AdminAuthAndLogs
                     ->execute([$user['id']]);
             }
             if ($newPasswordHash !== null) {
-                // Keep this session; every other session of the account ends on its next request.
-                $_SESSION['admin_credential'] = self::credentialFingerprint($newPasswordHash);
+                // Keep this session; every other session, trusted device and ecosystem session ends.
+                $newCredFp = self::credentialFingerprint($newPasswordHash);
+                $_SESSION['admin_credential'] = $newCredFp;
+                $this->revokeAllTrustedDevicesForAdmin($pdo, (int)$user['id']);
+                $this->clearTrustedDeviceCookie();
+                \App\Services\AdminEcosystemSync::syncAdmin(
+                    (int)$user['id'],
+                    (string)$user['username'],
+                    $email ?? (isset($user['email']) ? (string)$user['email'] : null),
+                    $newCredFp,
+                    true
+                );
                 AdminLog::write('info', 'Kullanıcı kendi şifresini değiştirdi.', ['endpoint' => 'updatePassword']);
+            } elseif ($email !== null) {
+                \App\Services\AdminEcosystemSync::syncAdmin(
+                    (int)$user['id'],
+                    (string)$user['username'],
+                    $email,
+                    self::credentialFingerprint((string)$user['password']),
+                    false
+                );
             }
 
             header('Location: /yonetim/profile?status=success');
@@ -736,10 +776,9 @@ trait AdminAuthAndLogs
         require ROOT . '/app/Views/admin/emails/password-reset.php';
         $body = (string)ob_get_clean();
 
-        $text = "FEZADAN — Yönetim hesabı\n\nŞifrenizi yenileyin\n\n"
-            . "FEZADAN yönetim hesabınız için bir şifre sıfırlama isteği aldık.\n"
-            . "Yeni şifrenizi belirlemek için bu bağlantıyı açın:\n" . $link . "\n\n"
-            . "Bağlantı 15 dakika geçerlidir ve yalnızca bir kez kullanılabilir.\n\n"
+        $text = "FEZADAN yönetim hesabınız için şifre sıfırlama isteği aldık.\n\n"
+            . "Yeni şifrenizi belirlemek için bu bağlantıyı 15 dakika içinde açın:\n" . $link . "\n\n"
+            . "Bağlantı yalnızca bir kez kullanılabilir.\n\n"
             . "Bu isteği siz yapmadıysanız e-postayı yok sayabilirsiniz.\n"
             . "Bağlantıyı kullanmadığınız sürece şifreniz değişmez.\n"
             . "Sıfırlama bağlantısını kimseyle paylaşmayın.\n";

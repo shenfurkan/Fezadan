@@ -50,6 +50,7 @@ class ImageController extends Controller
             $etag = '"' . basename($cached) . '"';
             header('Content-Type: ' . ($format === 'jpg' ? 'image/jpeg' : 'image/webp'));
             header('Cache-Control: public, max-age=31536000, immutable');
+            header('Cross-Origin-Resource-Policy: cross-origin');
             header('ETag: ' . $etag);
             if (trim($_SERVER['HTTP_IF_NONE_MATCH'] ?? '') === $etag) {
                 http_response_code(304);

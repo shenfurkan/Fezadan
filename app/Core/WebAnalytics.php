@@ -20,6 +20,6 @@ final class WebAnalytics
             return false;
         }
 
-        return !preg_match('#^/(?:tr|en)/(?:yonetim|admin|panel|dashboard|posta-davet|mail-invitation|mailinvite|notes|notlar|not)(?:/|$)#i', $path);
+        return !preg_match('#^/(?:tr|en)/(?:yonetim|admin|panel|dashboard|posta-davet|mail-invitation|mailinvite|anonymitycheck|anonymity-check|notes|notlar|not)(?:/|$)#i', $path);
     }
 }

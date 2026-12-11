@@ -11,7 +11,7 @@
     <link rel="stylesheet" href="/assets/css/admin.css">
     <link rel="stylesheet" href="/assets/css/fonts.css?v=<?= filemtime(ROOT . '/public_html/assets/css/fonts.css') ?>">
     <script src="/assets/js/admin.js?v=<?php echo filemtime(ROOT . '/public_html/assets/js/admin.js'); ?>"></script>
-
+    
     <script nonce="<?= CSP_NONCE ?>">
         (function () {
             const userTheme = localStorage.getItem('theme');
@@ -22,18 +22,18 @@
     </script>
 
     <style>
-        :root {
+        :root { 
             --bg-paper: #0a0a0a;
             --bg-secondary: #1a1a1a;
-            --text-main: #f0f0f0;
+            --text-main: #f0f0f0; 
             --text-accent: #ff3333;
             --line-color: #333333;
         }
-
-        body {
-            background-color: var(--bg-paper);
-            color: var(--text-main);
-            font-family: 'Space Grotesk', sans-serif;
+        
+        body { 
+            background-color: var(--bg-paper); 
+            color: var(--text-main); 
+            font-family: 'Space Grotesk', sans-serif; 
             background-image: radial-gradient(var(--line-color) 1px, transparent 1px);
             background-size: 24px 24px;
             min-height: 100svh;
@@ -41,13 +41,13 @@
             overflow-y: auto;
         }
         .font-syne { font-family: 'Syne', sans-serif; }
-
-        input {
-            background: transparent;
-            border: 1px solid var(--text-main);
-            padding: 1rem;
-            width: 100%;
-            outline: none;
+        
+        input { 
+            background: transparent; 
+            border: 1px solid var(--text-main); 
+            padding: 1rem; 
+            width: 100%; 
+            outline: none; 
             color: var(--text-main);
             transition: background-color 0.3s, border-color 0.3s;
         }
@@ -60,14 +60,14 @@
             opacity: 0.42;
             cursor: not-allowed !important;
         }
-
-        button {
-            background: var(--text-main);
-            color: var(--bg-paper);
-            width: 100%;
-            padding: 1rem;
-            font-weight: bold;
-            text-transform: uppercase;
+        
+        button { 
+            background: var(--text-main); 
+            color: var(--bg-paper); 
+            width: 100%; 
+            padding: 1rem; 
+            font-weight: bold; 
+            text-transform: uppercase; 
             transition: background-color 0.3s, color 0.3s;
         }
         button:hover {
@@ -279,6 +279,22 @@
         <h1 class="font-syne text-4xl font-bold uppercase text-center mb-8">FEZADAN</h1>
 
         <?php
+            $ssoPending = $_SESSION['sso_pending'] ?? null;
+            if (is_array($ssoPending) && is_string($ssoPending['app'] ?? null) && (time() - (int)($ssoPending['created_at'] ?? 0)) <= 600):
+                $ssoAppLabel = \App\Services\AdminSsoService::appLabel($ssoPending['app']);
+        ?>
+            <div class="mb-6 p-4 font-mono text-xs border-l-4 bg-[var(--bg-secondary)] text-[var(--text-main)] border-[var(--text-accent)]">
+                <strong><?= htmlspecialchars($ssoAppLabel, ENT_QUOTES, 'UTF-8') ?></strong> servisine devam etmek için yönetim hesabınızla giriş yapın.
+            </div>
+        <?php endif; ?>
+
+        <?php if ($flashMsg = Flash::pull()): ?>
+            <div class="mb-6 p-4 font-mono text-xs border-l-4 bg-[var(--bg-secondary)] text-[var(--text-main)] border-[var(--text-accent)]">
+                <?= htmlspecialchars($flashMsg, ENT_QUOTES, 'UTF-8') ?>
+            </div>
+        <?php endif; ?>
+
+        <?php
             $loginErr = $_GET['error'] ?? '';
             if ($loginErr === 'locked' || $loginErr === 'blocked'):
         ?>
@@ -356,7 +372,7 @@
             </div>
         </form>
     </div>
-
+    
     <script nonce="<?= CSP_NONCE ?>">
         function base64UrlToBuffer(base64url) {
             const base64 = base64url.replace(/-/g, '+').replace(/_/g, '/');
@@ -433,7 +449,7 @@
 
                 const verifyResult = await verifyRequest;
                 if (verifyResult.success) {
-                    window.location.href = '/yonetim/dashboard';
+                    window.location.href = verifyResult.redirect || '/yonetim/dashboard';
                 } else {
                     const message = 'Login failed: ' + (verifyResult.error || 'Verification error');
                     if (window.FezadanToast) window.FezadanToast.error(message);
@@ -687,13 +703,13 @@
         function getParentButtonCoords(leftPct, topPct) {
             const btn = createLitecaptchaButton();
             const bounds = litecaptchaButtonBounds(btn);
-
+            
             const expectedX = bounds.minX + (leftPct / 100.0) * (bounds.maxX - bounds.minX);
             const expectedY = bounds.minY + (topPct / 100.0) * (bounds.maxY - bounds.minY);
-
+            
             const left = expectedX - bounds.width / 2;
             const top = expectedY - bounds.height / 2;
-
+            
             return clampLitecaptchaButtonPosition(btn, left, top);
         }
 

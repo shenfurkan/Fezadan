@@ -200,12 +200,12 @@ if (strpos($current_uri, '/yonetim/create-patch') !== false) {
 </aside>
 
 <main class="flex-1 flex flex-col relative z-10 overflow-hidden h-screen">
-
+    
     <header class="h-24 border-b-2 border-[var(--text-main)] bg-[var(--bg-paper)]/90 backdrop-blur-sm flex justify-between items-center px-6 md:px-12 flex-shrink-0 z-20 transition-colors">
         <div>
             <h2 class="font-syne text-xl md:text-3xl font-bold uppercase text-[var(--text-main)]"><?php echo $page_title; ?></h2>
         </div>
-
+        
         <div class="flex items-center gap-6 md:gap-10">
             <div class="theme-switch-wrapper group" role="button" tabindex="0" aria-label="Tema Değiştir">
                 <svg class="theme-icon sun-icon opacity-50 group-hover:opacity-100 transition-opacity" fill="none"
@@ -236,7 +236,7 @@ if (strpos($current_uri, '/yonetim/create-patch') !== false) {
                     btn.click();
                 }
             });
-
+            
             btn.addEventListener('click', () => {
                 const currentTheme = document.documentElement.getAttribute('data-theme');
                 const newTheme = currentTheme === 'dark' ? 'light' : 'dark';
