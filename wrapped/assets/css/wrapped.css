@@ -335,11 +335,6 @@ body::after {
   text-decoration: none;
 }
 
-.brand-logo {
-  width: auto;
-  height: 18px;
-}
-
 .brand {
   display: inline-flex;
   align-items: center;
@@ -1292,14 +1287,6 @@ body::after {
 
 .scene--night::before {
   opacity: .3;
-}
-
-.privacy-copy {
-  max-width: 45ch;
-  margin: 0 auto 14px;
-  font-size: clamp(16px, 3vw, 20px);
-  line-height: 1.45;
-  text-wrap: pretty;
 }
 
 /* 11. Cover ---------------------------------------------------------------- */

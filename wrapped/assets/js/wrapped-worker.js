@@ -18,7 +18,6 @@ const DAY_MS = 86400000;
 
 const NEEDED_RE = /(?:^|\/)data\/(tweets?|note[-_]?tweets?|like|account|followers?|following)(?:-part\d+)?\.js$/i;
 const HASHTAG_RE = /(?<![\p{L}\p{N}_])#([\p{L}\p{N}_]+)/gu;
-const MENTION_RE = /(^|[^A-Za-z0-9_@])@([A-Za-z0-9_]{1,15})/g;
 const WORD_RE = /(?<![\p{L}\p{N}_#@])[\p{L}][\p{L}\p{N}'’_-]*/gu;
 const STATUS_URL_RE = /(?:twitter|x)\.com\/([A-Za-z0-9_]{1,15})\/status\//i;
 const MAX_WORDS = 20000;
@@ -449,14 +448,6 @@ function eachHashtag(text, callback) {
     }
 }
 
-function eachMention(text, callback) {
-    MENTION_RE.lastIndex = 0;
-    let match;
-    while ((match = MENTION_RE.exec(text)) !== null) {
-        callback(match[2]);
-    }
-}
-
 function bumpWord(map, key) {
     const item = map.get(key);
     if (item) {
@@ -595,9 +586,9 @@ function getYearBucket(state, year) {
             weekdays: new Array(7).fill(0),
             hours: new Array(24).fill(0),
             days: new Map(),
+            postDays: new Map(),
             rankedTweets: { likes: [], retweets: [] },
             hashtags: new Map(),
-            mentions: new Map(),
             words: new Map(),
             mutuals: new Map()
         };
@@ -763,17 +754,20 @@ function countTweet(object, state) {
     const retweet = tweet.retweeted === true || originalText.indexOf('RT @') === 0;
 
     const bucket = getYearBucket(state, createdAt.getFullYear());
+    const day = localDateKey(createdAt);
+    // Active days and streaks include retweets; post counts and rankings do not.
+    bucket.days.set(day, (bucket.days.get(day) || 0) + 1);
+
     if (retweet) {
         bucket.retweets++;
         return;
     }
 
     bucket.posts++;
+    bucket.postDays.set(day, (bucket.postDays.get(day) || 0) + 1);
     bucket.months[createdAt.getMonth()]++;
     bucket.weekdays[(createdAt.getDay() + 6) % 7]++;
     bucket.hours[createdAt.getHours()]++;
-    const day = localDateKey(createdAt);
-    bucket.days.set(day, (bucket.days.get(day) || 0) + 1);
 
     if (isReply(tweet)) {
         bucket.replies++;
@@ -802,22 +796,6 @@ function countTweet(object, state) {
     } else if (text) {
         eachHashtag(text, function (tag) {
             bumpCount(bucket.hashtags, tag.toLocaleLowerCase('tr'), 'tag', tag);
-        });
-    }
-
-    if (entities && Array.isArray(entities.user_mentions)) {
-        entities.user_mentions.forEach(function (item) {
-            const handle = item && typeof item.screen_name === 'string'
-                ? item.screen_name.replace(/^@/, '').toLowerCase()
-                : '';
-            if (handle) {
-                bumpCount(bucket.mentions, handle, 'handle', handle);
-            }
-        });
-    } else if (text) {
-        eachMention(text, function (handle) {
-            const key = handle.toLowerCase();
-            bumpCount(bucket.mentions, key, 'handle', key);
         });
     }
 
@@ -855,9 +833,10 @@ function countLike(object, state) {
 
 function finalizeYear(bucket) {
     const days = Array.from(bucket.days.keys()).sort();
+    const postDays = Array.from(bucket.postDays.keys()).sort();
     let peakDay = null;
-    for (const date of days) {
-        const count = bucket.days.get(date);
+    for (const date of postDays) {
+        const count = bucket.postDays.get(date);
         if (!peakDay || count > peakDay.count) {
             peakDay = { date, count, tied: false };
         } else if (count === peakDay.count) {
@@ -880,7 +859,6 @@ function finalizeYear(bucket) {
         peakDay,
         rankedTweets: bucket.rankedTweets,
         hashtags: topList(bucket.hashtags, 5, 'tag'),
-        mentions: topList(bucket.mentions, 5, 'handle'),
         words: topList(bucket.words, 5, 'word'),
         mutuals: topList(bucket.mutuals, 5, 'handle').map(function (item) {
             return { handle: item.handle, count: item.count, ...item.history };

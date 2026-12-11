@@ -121,7 +121,7 @@ $ogImage = $canonical . $asset('assets/img/wrapped-og.jpg');
     <div id="story" class="story" hidden>
         <header class="story-top">
             <a class="story-brand" href="https://fezadan.org" aria-label="fezadan.org">
-                <img class="brand-logo" src="assets/img/fezadan-logo-160.webp" alt="" width="160" height="86">
+                <img class="x-logo x-logo--small" src="assets/img/x-logo.svg" alt="" width="18" height="18">
                 <span class="brand brand--small">WRAPPED</span>
             </a>
             <div id="year-chips" class="year-chips" role="group" aria-label="Yıl seç"></div>

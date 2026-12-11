@@ -62,11 +62,10 @@
     weekday: 'Günler ve saatler',
     calendar: 'Takvim',
     topLiked: 'Yılın Tweetleri',
-    tags: 'Etiketler ve hesaplar',
+    tags: 'Etiketler',
     words: 'Kelimeler',
     mutuals: 'Karşılıklı takip',
     likes: 'Beğeniler',
-    privacy: 'Gizlilik',
     final: 'Paylaşım',
   };
 
@@ -444,7 +443,6 @@
     }
 
     add(buildLikes());
-    add(buildPrivacy());
     add(buildFinal());
     updateShareRanking(yearData);
 
@@ -629,8 +627,8 @@
     inner.append(el('p', 'eyebrow reveal', 'TAKVİM'));
     inner.append(el('h2', 'scene-title reveal',
       streak > 1
-        ? `Üst üste ${NUMBER.format(streak)} gün yazdın.`
-        : `${NUMBER.format(activeDays.length)} gün aktif.`));
+        ? `${year} yılında üst üste ${NUMBER.format(streak)} gün aktif oldun.`
+        : `${year} yılında ${NUMBER.format(activeDays.length)} gün aktif oldun.`));
 
     const calendar = el('div', 'year-calendar reveal');
     calendar.setAttribute('aria-hidden', 'true');
@@ -651,7 +649,7 @@
     }
 
     inner.append(calendar);
-    inner.append(el('p', 'footnote reveal', `${NUMBER.format(activeDays.length)} gün aktif · en uzun seri ${NUMBER.format(streak)} gün`));
+    inner.append(el('p', 'footnote reveal', `${NUMBER.format(activeDays.length)} gün aktif · en uzun seri ${NUMBER.format(streak)} gün · retweetler dahil`));
     const peak = yearData.peakDay;
     if (peak && peak.count > 1) {
       const label = peak.tied ? 'En yoğun günlerinden biri' : 'En yoğun gün';
@@ -788,49 +786,26 @@
     const hashtags = (Array.isArray(yearData.hashtags) ? yearData.hashtags : [])
       .filter((item) => item && Number(item.count) > 0)
       .slice(0, 3);
-    const mentions = (Array.isArray(yearData.mentions) ? yearData.mentions : [])
-      .filter((item) => item && Number(item.count) > 0)
-      .slice(0, 3);
 
-    if (!hashtags.length && !mentions.length) return null;
+    if (!hashtags.length) return null;
 
     const { section, inner } = sceneShell('tags');
-    const title = hashtags.length && mentions.length
-      ? 'En çok kullandığın etiketler ve hesaplar.'
-      : hashtags.length
-        ? 'En çok kullandığın etiketler.'
-        : 'En çok etiketlediğin hesaplar.';
-    inner.append(el('h2', 'scene-title reveal', title));
+    inner.append(el('h2', 'scene-title reveal', 'En çok kullandığın etiketler.'));
 
-    const list = (items, makeName) => {
-      const ul = el('ul', 'list reveal');
-      items.forEach((item, index) => {
-        const row = el('li', 'list-row');
-        row.append(
-          el('span', 'list-rank', pad2(index + 1)),
-          el('span', 'list-name', makeName(item)),
-          el('span', 'list-value', `${NUMBER.format(Number(item.count) || 0)} kez`)
-        );
-        ul.append(row);
-      });
-      return ul;
-    };
+    const ul = el('ul', 'list reveal');
+    hashtags.forEach((item, index) => {
+      const row = el('li', 'list-row');
+      const tag = String(item.tag || '');
+      row.append(
+        el('span', 'list-rank', pad2(index + 1)),
+        el('span', 'list-name', tag.startsWith('#') ? tag : `#${tag}`),
+        el('span', 'list-value', `${NUMBER.format(Number(item.count) || 0)} kez`)
+      );
+      ul.append(row);
+    });
 
-    if (hashtags.length) {
-      inner.append(el('p', 'eyebrow reveal', 'ETİKETLER'));
-      inner.append(list(hashtags, (item) => {
-        const tag = String(item.tag || '');
-        return tag.startsWith('#') ? tag : `#${tag}`;
-      }));
-    }
-
-    if (mentions.length) {
-      inner.append(el('p', 'eyebrow reveal', 'ETİKETLEDİĞİN HESAPLAR'));
-      inner.append(list(mentions, (item) => {
-        const handle = String(item.handle || '');
-        return handle.startsWith('@') ? handle : `@${handle}`;
-      }));
-    }
+    inner.append(el('p', 'eyebrow reveal', 'ETİKETLER'));
+    inner.append(ul);
 
     return section;
   }
@@ -890,19 +865,6 @@
     inner.append(ul);
     inner.append(el('p', 'footnote reveal',
       'Gönderi sayısı seçili yıla ait. İlk tarih, arşivdeki ilk mention veya yanıtın; takipleşmenin başlangıcı arşivde yok.'));
-
-    return section;
-  }
-
-  function buildPrivacy() {
-    const { section, inner } = sceneShell('privacy', 'night');
-    inner.append(el('p', 'eyebrow reveal', 'GİZLİLİK'));
-    inner.append(el('h2', 'scene-title reveal',
-      'Twitter senin hakkında, senin unuttuğundan çok daha fazlasını biliyor.'));
-    inner.append(el('p', 'privacy-copy reveal',
-      'Özel mesajların, giriş yaptığın IP adresleri, gördüğün reklamlar ve senin hakkında çıkarılmış ilgi alanları arşivde duruyor olabilir.'));
-    inner.append(el('p', 'privacy-copy reveal',
-      'Paylaşmadan önce adres, telefon veya konum gibi ayrıntıları bir kez daha düşün. Dikkatli ol.'));
 
     return section;
   }
@@ -975,12 +937,6 @@
     row('Beğeni (tüm zamanlar)', NUMBER.format(stats ? stats.likes.total : 0), 'stat');
 
     const insights = [];
-    const mention = (Array.isArray(yearData && yearData.mentions) ? yearData.mentions : [])
-      .find((item) => item && Number(item.count) > 0);
-    const mentionHandle = mention ? String(mention.handle || '').trim() : '';
-    if (mentionHandle) {
-      insights.push(['En çok etiketlediğin', mentionHandle.startsWith('@') ? mentionHandle : `@${mentionHandle}`]);
-    }
 
     const months = numbers(yearData ? yearData.months : null, 12);
     const monthPeak = Math.max(...months);
@@ -1017,7 +973,7 @@
       inner.append(toggle);
     }
 
-    if (account?.handle || yearData?.mentions?.length) {
+    if (account?.handle) {
       shareOption('share-handle', 'Kullanıcı adlarını paylaşıma ekle', showHandle, (checked) => { showHandle = checked; });
     }
     if (stats?.rankedTweets?.likes?.length || stats?.rankedTweets?.retweets?.length) {
@@ -1180,16 +1136,6 @@
     }
     if (mostShared) {
       facts.push(`en çok paylaşılan gönderimde ${NUMBER.format(mostShared.retweets)} RT`);
-    }
-
-    if (showHandle && yearData && Array.isArray(yearData.mentions) && yearData.mentions.length) {
-      const topMention = yearData.mentions.find((item) => item && Number(item.count) > 0);
-      if (topMention) {
-        const handle = String(topMention.handle || '').replace(/^@/, '');
-        if (handle) {
-          facts.push(`en çok @${handle} hesabını etiketledim`);
-        }
-      }
     }
 
     if (yearData && Array.isArray(yearData.words) && yearData.words.length) {
@@ -1479,9 +1425,9 @@
     }
 
     if (brand) {
-      const brandHeight = wide ? 34 : 38;
+      const brandHeight = wide ? 34 : 36;
       const brandWidth = brandHeight * ((brand.naturalWidth || 160) / (brand.naturalHeight || 86));
-      ctx.drawImage(brand, width - margin - brandWidth, height - margin - brandHeight + 4, brandWidth, brandHeight);
+      ctx.drawImage(brand, width - margin - brandWidth, panelY + 50, brandWidth, brandHeight);
     }
 
     return canvasBlob(canvas);
